@@ -1,0 +1,23 @@
+.coach { width:min(100%,700px); align-self:center; padding:0 var(--pad) 14px; min-height:0; flex:1; display:flex; flex-direction:column; }
+.chat-pane { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:4px 2px 8px; }
+.coach-intro { display:flex; align-items:center; gap:14px; padding:22px 18px; border-radius:21px; background:linear-gradient(90deg, #171631dd,#1d173c88 60%,#26205314),url('/art/dusk.png') 70% 44% / cover; border:1px solid var(--line); }
+.coach-intro .avatar { border:2px solid #fff3; border-radius:18px; }
+.coach-intro small { display:flex; align-items:center; gap:7px; color:#f6eeff; font-weight:550; margin-top:5px; }
+.chat-hint { font-size:16px; max-width:32em; margin:22px 3px; color:#d5d4e4; }
+.starters,.quick-prompts { display:flex; gap:9px; }
+.starters { flex-wrap:wrap; }
+.starters button,.quick-prompts button { border-radius:14px; border:1px solid #443e67; padding:12px 14px; font-size:14px; font-weight:560; text-align:left; background:#272542; color:#e7dcff; }
+.quick-prompts { overflow:auto; flex:none; margin:0 calc(-1 * var(--pad)); padding:10px var(--pad); scrollbar-width:none; }
+.quick-prompts button { white-space:nowrap; padding:9px 13px; font-size:13px; }
+.question { width:fit-content; max-width:89%; margin:20px 0 12px auto; padding:12px 16px; border-radius:18px 18px 5px 18px; background:#6b52ad; font-size:15px; color:white; overflow-wrap:anywhere; }
+.reply { background:var(--surface); padding:17px; width:95%; border-radius:18px 18px 18px 5px; border:1px solid var(--line); text-align:left; user-select:text; }
+.reply h3 { font-size:18px; color:#ffe2ae; }
+.reply p { font-size:15px; color:#e4e3ef; margin:10px 0 0; line-height:1.55; }
+.reply small { display:block; margin-top:10px; }
+.reply .soft-btn { margin-top:13px; width:100%; min-height:42px; }
+.variation { background:#15142e; color:var(--lav); padding:12px; border-radius:11px; margin-top:12px; font-size:14px; line-height:1.55; font-weight:650; white-space:pre-wrap; }
+.analyzing { display:flex; gap:10px; align-items:center; padding:12px 3px; color:var(--muted); font-size:15px; }
+.composer { border:1px solid #454163; background:#211f3c; display:flex; border-radius:19px; align-items:center; padding:6px; flex:none; }
+.composer input { flex:1; min-width:0; padding:8px 10px; outline:none; background:none; color:var(--text); font-size:16px; user-select:text; }
+.composer .primary { padding:0; width:42px; min-height:42px; border-radius:14px; }
+.composer:focus-within { border-color:var(--lav); }

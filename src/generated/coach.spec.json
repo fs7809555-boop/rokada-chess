@@ -1,0 +1,142 @@
+{
+  "root": "CoachReply",
+  "components": {
+    "CoachReply": {
+      "signature": "CoachReply(items: (CoachHeading | CoachText | MoveLine | ShowMove)[])",
+      "description": "Ответ локального шахматного тренера"
+    },
+    "CoachHeading": {
+      "signature": "CoachHeading(title: string)",
+      "description": "Заголовок ответа тренера"
+    },
+    "CoachText": {
+      "signature": "CoachText(text: string)",
+      "description": "Объяснение на русском языке"
+    },
+    "MoveLine": {
+      "signature": "MoveLine(text: string)",
+      "description": "Вариант или пример ходов"
+    },
+    "ShowMove": {
+      "signature": "ShowMove(lan: string, source: string)",
+      "description": "Подсветить рекомендуемый ход в текущей позиции"
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "CoachReply": {
+        "$ref": "#/$defs/CoachReply"
+      },
+      "CoachHeading": {
+        "$ref": "#/$defs/CoachHeading"
+      },
+      "CoachText": {
+        "$ref": "#/$defs/CoachText"
+      },
+      "MoveLine": {
+        "$ref": "#/$defs/MoveLine"
+      },
+      "ShowMove": {
+        "$ref": "#/$defs/ShowMove"
+      }
+    },
+    "required": [
+      "CoachReply",
+      "CoachHeading",
+      "CoachText",
+      "MoveLine",
+      "ShowMove"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "CoachReply": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/CoachHeading"
+                },
+                {
+                  "$ref": "#/$defs/CoachText"
+                },
+                {
+                  "$ref": "#/$defs/MoveLine"
+                },
+                {
+                  "$ref": "#/$defs/ShowMove"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Ответ локального шахматного тренера"
+      },
+      "CoachHeading": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Заголовок ответа тренера"
+      },
+      "CoachText": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "Объяснение на русском языке"
+      },
+      "MoveLine": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "Вариант или пример ходов"
+      },
+      "ShowMove": {
+        "type": "object",
+        "properties": {
+          "lan": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lan",
+          "source"
+        ],
+        "additionalProperties": false,
+        "description": "Подсветить рекомендуемый ход в текущей позиции"
+      }
+    }
+  },
+  "id": "rokada-coach"
+}

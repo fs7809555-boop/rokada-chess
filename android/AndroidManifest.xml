@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.rokada.chess">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+  <application android:label="Рокада" android:icon="@drawable/icon" android:roundIcon="@drawable/icon"
+      android:theme="@style/Theme.Rokada" android:allowBackup="false" android:usesCleartextTraffic="false"
+      android:hardwareAccelerated="true" android:supportsRtl="true">
+    <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode"
+        android:exported="true" android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
