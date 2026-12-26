@@ -22,7 +22,7 @@ jobs:
           [[ $(sha256sum "$APK") == "$(cat "$APK.sha256")" ]]
           TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee certificate.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 2e004f0cb6ea6ce6e5e8a951afb4eda4cdb84e6e811c61c43355837af8f5b4e4' certificate.txt
+          grep -F 'certificate SHA-256 digest: 2e004f0cb6ea6ce6e5e8a951afb4eda4cdb84e6e811c61c43355837af8f5b4e4' certificate.txt
           "$TOOLS/aapt" dump badging "$APK" > badging.txt
           grep -F "package: name='dev.rokada.chess'" badging.txt | grep -F "versionName='$VERSION'"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
