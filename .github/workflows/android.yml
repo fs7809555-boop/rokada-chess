@@ -1,0 +1,40 @@
+name: Android
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    name: Test and assemble offline APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm test
+      - run: npm run apk
+      - name: Run browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rokada-android
+          path: build/rokada-unsigned.apk
+          if-no-files-found: error
