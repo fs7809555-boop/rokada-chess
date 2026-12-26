@@ -1,0 +1,37 @@
+name: Attach signed APK
+on:
+  push:
+    branches: [apk]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the file and the release certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(cat VERSION)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          APK="rokada-$VERSION.apk"
+          [[ $(sha256sum "$APK") == "$(cat "$APK.sha256")" ]]
+          TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee certificate.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 2e004f0cb6ea6ce6e5e8a951afb4eda4cdb84e6e811c61c43355837af8f5b4e4' certificate.txt
+          "$TOOLS/aapt" dump badging "$APK" > badging.txt
+          grep -F "package: name='dev.rokada.chess'" badging.txt | grep -F "versionName='$VERSION'"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+      - name: Attach to an existing draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "v$VERSION" --json isDraft --jq '.isDraft')" = true
+          gh release upload "v$VERSION" "$APK" "$APK.sha256"
+          gh release view "v$VERSION" --json assets --jq '.assets[]|{name,size,digest}'
