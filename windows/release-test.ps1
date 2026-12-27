@@ -1,5 +1,5 @@
 ﻿# Windows accessibility test of the unmodified distributable.
-param([string]$Executable, [string]$ProofDir)
+param([string]$Executable, [string]$ProofDir, [string]$TestDir)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName UIAutomationClient
@@ -47,7 +47,7 @@ $subtree=[System.Windows.Automation.TreeScope]::Descendants
 $element=[System.Windows.Automation.AutomationElement]
 $all=[System.Windows.Automation.Condition]::TrueCondition
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
-$env:WEBVIEW2_USER_DATA_FOLDER=(Join-Path $ProofDir '..\test-profile')
+$env:WEBVIEW2_USER_DATA_FOLDER=(Join-Path $TestDir 'WebView2')
 $base=(Resolve-Path $Executable).Path
 function Start-Rokada {
   $script:app=Start-Process -FilePath $base -PassThru
@@ -96,6 +96,36 @@ function Save-Picture([string]$name) {
     $graphics.CopyFromScreen($box[0],$box[1],0,0,$image.Size)
     $image.Save((Join-Path $ProofDir ($name+'.jpg')),[Drawing.Imaging.ImageFormat]::Jpeg)
   } finally {$graphics.Dispose(); $image.Dispose()}
+}
+function Complete-Picker([string]$title, [string]$path){
+  $desktop=$element::RootElement
+  $filter=[System.Windows.Automation.PropertyCondition]::new($element::NameProperty,$title)
+  $until=(Get-Date).AddSeconds(14)
+  do {
+    $dialog=$desktop.FindFirst([System.Windows.Automation.TreeScope]::Children,$filter)
+    if(!$dialog) { $dialog=$root.FindFirst($subtree,$filter) }
+    if ($dialog -and $dialog.Current.ProcessId -eq $app.Id) { break }
+    Start-Sleep -Milliseconds 180
+  } while((Get-Date) -lt $until)
+  if (!$dialog -or $dialog.Current.ProcessId -ne $app.Id) {throw "File picker not found $title"}
+  Start-Sleep -Milliseconds 600
+  $fields=$dialog.FindAll($subtree,[System.Windows.Automation.PropertyCondition]::new(
+      $element::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit))
+  $entry=$fields | Where-Object { $_.Current.AutomationId -in ('1001','1148','1152') } | Select-Object -First 1
+  if (!$entry) {
+    $entry=$fields | Where-Object { $_.Current.HasKeyboardFocus } | Select-Object -First 1
+  }
+  if (!$entry) {
+    foreach ($item in $fields) { Write-Host "Picker field" $item.Current.Name $item.Current.AutomationId }
+    throw "File name control missing"
+  }
+  $entry.SetFocus()
+  $entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+  Start-Sleep -Milliseconds 250
+  $ok=$dialog.FindFirst($subtree,[System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty,'1'))
+  if (!$ok) {throw 'Missing OK in the native file chooser'}
+  $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep -Milliseconds 600
 }
 function Switch-Window([string]$command) {
   python windows/window-test.py $app.Id $command
@@ -162,6 +192,22 @@ try {
   [void](Find-Control 'Продолжить')
   if([Math]::Abs($root.Current.BoundingRectangle.Width - $tall) -gt 3) {throw 'Window width reset on restart'}
   Save-Picture 'restart'
+  Use-Control 'Настройки'
+  Use-Control 'Резервная копия'
+  $copy=Join-Path $TestDir 'test-profile.json'
+  if (Test-Path $copy) { throw 'Test backup must have a fresh file name' }
+  Use-Control 'Сохранить в файл'
+  Complete-Picker 'Сохранить копию Рокады' $copy
+  [void](Find-Control 'Копия сохранена.')
+  Write-Host 'Compressed profile size in bytes' (Get-Item $copy).Length
+  Use-Control 'Выбрать копию'
+  Complete-Picker 'Выбрать копию Рокады' $copy
+  [void](Find-Control 'Заменить прогресс?')
+  Save-Picture 'backup'
+  Use-Control 'Заменить'
+  [void](Find-Control 'Данные восстановлены')
+  [void](Find-Control 'e4, Пешка, белые')
+  [void](Find-Control 'Продолжить')
   Stop-Rokada
   Write-Host 'Release EXE verified with Windows UI Automation'
 } catch {

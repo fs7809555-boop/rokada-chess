@@ -106,7 +106,7 @@
 .app[data-desktop=tall] .game-screen .tools{grid-template-columns:repeat(4,1fr) 2.8fr;gap:7px}
 .app[data-desktop=tall] .game-screen .tools button{min-height:clamp(40px,5.6vh,50px)}
 .app[data-desktop=tall] .game-screen .tools .primary{grid-column:auto;font-size:14px}
-.app[data-desktop=tall] .game-screen .notation {min-height:33px;padding:2px 6px}
+.app[data-desktop=tall] .game-screen .notation {display:flex;min-height:33px;padding:2px 6px}
 .app[data-desktop=tall] .game-screen .match-meta{display:none}
 .app[data-desktop=tall] .game-screen .seat-caption b{font-size:16px;max-width:min(133px,30vw)}
 .app[data-desktop=tall] .game-screen .seat-caption small{font-size:12px}
@@ -129,6 +129,10 @@
   .app[data-desktop=wide] .game-screen .match-meta h2{font-size:18px}
   .app[data-desktop=wide] .game-screen .movelist .before-move{font-size:13px!important}
   .app[data-desktop=wide] .game-screen .notation {height:clamp(61px,13vh,85px)}
+  .app[data-desktop=tall] .game-screen {--hud:42px;--sky-min:49px;--foot:88px}
+  .app[data-desktop=tall] .game-screen .game-actions {padding:2px 0 7px;gap:4px}
+  .app[data-desktop=tall] .game-screen .movelist .before-move{font-size:12px}
+  .app[data-desktop=tall] .game-screen .sky {padding-top:8px}
   .app[data-desktop=tall] .game-screen .board-overlay {padding:9px;gap:8px}
   .app[data-desktop=tall] .game-screen .board-overlay h2 {font-size:20px}
   .app[data-desktop=tall] .game-screen .board-overlay .primary,.app[data-desktop=tall] .game-screen .board-overlay .soft-btn {min-height:35px}

@@ -44,6 +44,10 @@ inline void fit(HWND hwnd, bool initial = false) {
     if (!initial && IsZoomed(hwnd)) ShowWindow(hwnd, SW_RESTORE);
     RECT work = workarea(hwnd);
     int w = mode == L"tall" ? 462 : 1072, h = mode == L"tall" ? 842 : 736;
+    if (mode == L"tall") {
+        int workHeight = MulDiv(work.bottom - work.top, 96, GetDpiForWindow(hwnd));
+        w = std::clamp(workHeight - 322, 378, 462);
+    }
     if (initial) {
         w = std::clamp<int>(setting(L"Width", w), mode == L"wide" ? 756 : 370, 8192);
         h = std::clamp<int>(setting(L"Height", h), mode == L"wide" ? 520 : 569, 8192);
