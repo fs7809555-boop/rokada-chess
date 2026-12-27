@@ -21,7 +21,7 @@ export function startEngine(start:(worker:Worker)=>void,failed:()=>void,stopped:
     try{start(new Worker(url))}
     catch{failed()}
   }
-  if(location.protocol!=='rokada:')return launch(asset(engine+'.js'))
+  if(location.protocol!=='rokada:'&&import.meta.env?.MODE!=='windows')return launch(asset(engine+'.js'))
   cached??=bundle()
   void cached.then(launch,()=>{cached=undefined;if(!stopped())failed()})
 }

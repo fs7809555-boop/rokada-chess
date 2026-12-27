@@ -1,0 +1,90 @@
+name: Windows
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    name: Build and play the Windows x64 EXE
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: Chess, clock, school and profile tests
+        run: npm test
+      - name: Build the offline game
+        run: npm run windows
+      - name: Compile static native launcher with embedded resources
+        shell: cmd
+        run: call windows\build.cmd
+      - name: Locate Microsoft Edge WebView2 Runtime
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            $installer = "$env:RUNNER_TEMP\MicrosoftEdgeWebview2Setup.exe"
+            curl.exe -fsSL --retry 3 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -o $installer
+            $signature = Get-AuthenticodeSignature $installer
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Missing Microsoft signature' }
+            $p = Start-Process $installer -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Host "WebView2 installer exited $($p.ExitCode)"
+          }
+          Get-Item $runtime -ErrorAction Continue | Select-Object Name,VersionInfo
+      - name: Launch EXE, test layouts, play, message coach and restart
+        run: node windows/test.mjs
+      - name: Save window screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-check
+          path: build/windows-check/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rokada-windows
+          path: build/windows/
+          if-no-files-found: error
+  release:
+    name: Publish tested single EXE on GitHub
+    if: github.ref == 'refs/heads/windows' && github.event_name == 'workflow_dispatch'
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: rokada-windows
+          path: files
+      - name: Check release target and verify the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd files
+          tag=windows-v2.1.0
+          exe=rokada-2.1.0-windows-x64.exe
+          test -s "$exe"
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh api "repos/$GH_REPO/branches/windows" --jq .commit.sha)" = "$GITHUB_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$exe" SHA256SUMS.txt --target "$GITHUB_SHA" --latest=false \
+              --title 'Рокада 2.1 · Windows x64' --notes 'Шахматы, тренер Stockfish и школа работают офлайн. Скачайте EXE и откройте его в Windows 10 или 11 x64. Требуется системный Microsoft Edge WebView2 Runtime. Файл без цифровой подписи. Авто, горизонтальный и вертикальный вид переключаются кнопками сверху или Ctrl+1, Ctrl+2 и Ctrl+3. Прогресс хранится в профиле Windows. Для переноса на другое устройство откройте «Настройки → Резервная копия».'
+          fi
+          gh release view "$tag" --json url,isDraft,targetCommitish
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$exe" -o retrieved.exe
+          cmp "$exe" retrieved.exe
+          echo "Public download matches the tested Windows binary"

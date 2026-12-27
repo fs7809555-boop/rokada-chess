@@ -62,10 +62,14 @@ function Moves({ match, select, index, stop }: {match: Match, select: (i:number)
   useEffect(() => {
     const strip = bar.current
     if (!strip) return
-    if (index === null) strip.scrollLeft = strip.scrollWidth
+    if (index === null) {
+      strip.scrollLeft = strip.scrollWidth
+      strip.scrollTop = strip.scrollHeight
+    }
     else {
       const current = strip.querySelector<HTMLElement>('.now')
       strip.scrollLeft = current ? current.offsetLeft - strip.clientWidth/2 : 0
+      strip.scrollTop = current ? current.offsetTop - strip.clientHeight/2 : 0
     }
   }, [match.turns, index])
   return <div className="notation">

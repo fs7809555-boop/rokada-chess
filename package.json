@@ -10,6 +10,7 @@
     "build": "npm run typecheck && node scripts/assets.mjs && vite build",
     "test": "tsx --test tests/*.test.ts",
     "test:ui": "playwright test",
+    "windows": "npm run build -- --mode windows --outDir build/windows-web",
     "pages": "npm run build -- --mode pages --base=/rokada-chess/ --outDir web-dist",
     "postpages": "node scripts/pages.mjs",
     "preview": "vite preview",

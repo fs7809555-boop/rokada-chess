@@ -1,6 +1,7 @@
 import { lazy, Suspense, useContext, useEffect, useState } from 'react'
 import { asset, pages } from '../core/assets'
 import { Offline } from './Offline'
+import { windows } from '../desktop/win'
 import { Skin, palettes } from '../core/themes'
 import { automatic } from '../core/autoProfile'
 import { Appearance, AppearanceChip } from './Appearance'
@@ -125,7 +126,7 @@ export function Preferences({ close }: {close: () => void}) {
       <Toggle label="Координаты доски" value={prefs.coords} change={() => configure({ coords:!prefs.coords })}/>
       <Toggle label="Анимация фигур" value={prefs.animate&&!prefs.quiet} note={prefs.quiet?'Движение отключено в оформлении':undefined}
         change={()=>configure({animate:prefs.quiet||!prefs.animate,quiet:false})}/>
-      {window.RokadaNative&&<Toggle label="Не гасить экран" note="Во время партии и в школе" value={prefs.awake} change={()=>configure({awake:!prefs.awake})}/>}
+      {(window.RokadaNative||windows)&&<Toggle label="Не гасить экран" note="Во время партии и в школе" value={prefs.awake} change={()=>configure({awake:!prefs.awake})}/>}
       <Toggle label="Автоповорот вдвоём" value={prefs.rotate} change={() => configure({ rotate:!prefs.rotate })}/>
     </div>
     <button className="licenses" onClick={() => void fetch(asset('licenses/third-party.txt')).then(r=>r.text()).then(setCredits).catch(() => setCredits('Лицензии доступны в исходном коде.'))}>
