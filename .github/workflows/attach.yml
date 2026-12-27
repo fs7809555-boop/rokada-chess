@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh release view "v$VERSION" --json isDraft --jq '.isDraft')" = true
-          gh release upload "v$VERSION" "$APK" "$APK.sha256"
+          gh release upload "v$VERSION" "$APK" "$APK.sha256" --clobber
           gh release view "v$VERSION" --json assets --jq '.assets[]|{name,size,digest}'
           echo "### Рокада $VERSION · Android" >> "$GITHUB_STEP_SUMMARY"
           echo "Проверена установка поверх 1.0. Подписанный APK доступен в артефакте rokada-android-signed." >> "$GITHUB_STEP_SUMMARY"
