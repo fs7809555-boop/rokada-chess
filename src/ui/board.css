@@ -36,7 +36,7 @@
 .sq .file~.man{margin-right:4%;margin-bottom:4%}
 .sq .white-piece { filter:drop-shadow(0 1.4px .35px #4423213d); }
 .sq .man.lifted { opacity:.4; }
-.in-hand { pointer-events:none; position:absolute; z-index:5; width:15%; transform:translate(-50%, -68%); filter:drop-shadow(0 10px 6px #160c1859); }
+.in-hand { pointer-events:none; position:absolute; top:0; left:0; will-change:transform; z-index:5; width:15%; transform:translate(-50%, -68%); filter:drop-shadow(0 10px 6px #160c1859); }
 .sq .man.travel { animation:travel .2s cubic-bezier(.15,.55,.3,1); }
 @keyframes travel { 0% { transform:translate(var(--dx),var(--dy)); z-index:5; } 100% { transform:translate(0,0); z-index:5; } }
 .sq .dot { width:28%; aspect-ratio:1/1; border-radius:50%; background:#26142752; pointer-events:none; }

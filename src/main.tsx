@@ -128,6 +128,10 @@ function App() {
     {dialog === 'new' && <Setup match={session.game} start={game => { setDialog(null); setArrow(''); session.start(game) }} close={close}/>}
   </Presentation>
 }
+if('virtualKeyboard' in navigator){
+  const viewport=document.querySelector<HTMLMetaElement>('meta[name=viewport]')
+  if(viewport)viewport.content+=', interactive-widget=resizes-content'
+}
 createRoot(document.getElementById('root')!).render(<App/>)
 if(pages){
   if(document.readyState==='complete')void cacheGame()

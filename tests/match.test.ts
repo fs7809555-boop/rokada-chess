@@ -107,3 +107,19 @@ test('Local analysis and OpenUI content',() => {
   const pos=new Chess()
   for(let i=0;i<45&&!pos.isGameOver();i++) pos.move(toMove(simpleChoice(pos.fen(), i%6, () => .5)))
 })
+
+test('Captured pieces follow en passant, both colors, replay, restart and undo',()=>{
+  const {store}=make({mode:'local'})
+  for(const ply of ['e2e4','a7a5','e4e5','d7d5','e5d6','c7d6','d2d4','e7e5','d4e5']){
+    assert.ok(store.play(ply),ply)
+  }
+  assert.deepEqual(store.piecesTaken(4),{w:[],b:[]})
+  assert.deepEqual(store.piecesTaken(5),{w:['p'],b:[]})
+  assert.deepEqual(store.piecesTaken(),{w:['p','p'],b:['p']})
+  const copy=new MatchStore(store.state.get(),()=>{})
+  assert.deepEqual(copy.piecesTaken(),store.piecesTaken())
+  copy.undo()
+  assert.deepEqual(copy.piecesTaken(),{w:['p'],b:['p']})
+  copy.start(defaultGame)
+  assert.deepEqual(copy.piecesTaken(),{w:[],b:[]})
+})

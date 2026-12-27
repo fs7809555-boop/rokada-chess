@@ -1,4 +1,4 @@
-import { Chess, type Color, type Move } from 'chess.js'
+import { Chess, type Color, type Move, type PieceSymbol } from 'chess.js'
 import { asScore, bots, colorName, controls, localDate, other, position, resultFor, timeoutFor, toMove, type Outcome } from './chess'
 import { cell, read, write } from './storage'
 
@@ -99,6 +99,9 @@ export function loadSnapshot(): Snapshot {
 export class MatchStore {
   readonly state
   board: Chess
+  // Per-ply metadata avoids rebuilding the full verbose move history during a render.
+  // Recreate it from legal moves on load so older backups need no extra fields.
+  private captures: (PieceSymbol | undefined)[] = []
   private stamp: number
   private lastSave: number
   private now: () => number
@@ -106,12 +109,21 @@ export class MatchStore {
 
   constructor(snapshot: Snapshot, persist: (state: Snapshot) => void, now = () => performance.now()) {
     this.state = cell(snapshot)
-    this.board = position(snapshot.match.turns.map(t => t.lan))
+    this.board = new Chess()
+    for (const turn of snapshot.match.turns) this.captures.push(this.board.move(toMove(turn.lan)).captured)
     this.now = now
     this.stamp = this.lastSave = now()
     this.persist = persist
   }
   get game() { return this.state.get().match }
+  piecesTaken(through = this.captures.length) {
+    const taken: Record<Color, PieceSymbol[]> = { w:[], b:[] }
+    for (let i=0; i<Math.min(this.captures.length, through); i++) {
+      const piece = this.captures[i]
+      if (piece) taken[i%2 === 0 ? 'w':'b'].push(piece)
+    }
+    return taken
+  }
   get running() { return this.game.turns.length > 0 && !this.game.paused && !this.game.result }
   private save(m: Match, career = this.state.get().career) {
     const next = { match: m, career: m.result ? recordGame(career, m) : career }
@@ -157,6 +169,7 @@ export class MatchStore {
   start(setup: GameOptions) {
     const { match, career } = this.settle()
     this.board = new Chess()
+    this.captures = []
     this.save(fresh(setup, Math.max(match.id + 1, Date.now())), recordGame(career, match))
   }
   pause() { if (!this.game.result && !this.game.paused) this.set({ paused: true }) }
@@ -176,6 +189,7 @@ export class MatchStore {
     if (m.result) { this.save(m, career); return null }
     let move: Move
     try { move = this.board.move(toMove(lan)) } catch { return null }
+    this.captures.push(move.captured)
     const ply: Ply = { lan: move.lan, san: move.san, before: m.clocks, spent: m.thinking }
     const clocks = { ...m.clocks, [move.color]: m.clocks[move.color] + 1000 * controls[m.clock].inc }
     this.save({ ...m, turns: [...m.turns, ply], clocks, thinking: 0, result: resultFor(this.board),
@@ -189,6 +203,7 @@ export class MatchStore {
     const count = m.mode === 'bot' && this.board.turn() === m.side ? 2 : 1
     const before = m.turns[m.turns.length - count].before
     for (let i = 0; i < count; i++) this.board.undo()
+    this.captures.length -= count
     this.save({ ...m, turns: m.turns.slice(0, -count), clocks: before, undos: m.undos + 1, thinking: 0,
       flipped: m.mode === 'local' && autoFlip ? this.board.turn() === 'b' : m.flipped }, career)
   }

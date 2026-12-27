@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { coordinate, indexOf, names, toMove } from '../core/chess'
 import { options } from '../core/storage'
@@ -23,7 +23,8 @@ type BoardProps = {
   onSelection?: (selected: Square | null) => void
 }
 type Selection = { fen: string, square: Square }
-type Drag = Selection & { id: number, x: number, y: number, flipped: boolean }
+type Drag = Selection & { id: number, x: number, y: number, flipped: boolean,
+  left: number, top: number, moving: boolean, frame?: number }
 function point(s: string, flip: boolean) {
   const idx = indexOf(s, flip)
   return [idx % 8 + .5, Math.floor(idx / 8) + .5]
@@ -53,38 +54,59 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
   const pos = useMemo(() => new Chess(fen), [fen])
   const [sel, setSel] = useState<Selection | null>(null)
   const [promote, setPromote] = useState<Selection & { to: Square } | null>(null)
-  const [drag, setDrag] = useState<{ square: Square, x: number, y: number } | null>(null)
+  const [drag, setDrag] = useState<Square | null>(null)
+  const hand = useRef<HTMLDivElement>(null)
   const pointer = useRef<Drag | null>(null)
+  const [dropped,setDropped] = useState('')
   const legalSide = allow ?? pos.turn()
   const selected = sel?.fen === fen && !disabled ? sel.square : null
   const relevant = useMemo(() => selected && !onSquare ? pos.moves({ square: selected, verbose: true }) : [], [selected, pos, onSquare])
   const checkAt = pos.isCheck() ? pos.findPiece({ color: pos.turn(), type: 'k' })[0] : null
   const move = last && last.length >= 4 ? toMove(last) : null
   const isLive = !disabled && (onMove || onSquare)
+  function releasePointer(){
+    const active=pointer.current
+    if(active?.frame!==undefined)cancelAnimationFrame(active.frame)
+    pointer.current=null
+  }
   useEffect(() => {
     setSel(null)
     setDrag(null)
     setPromote(null)
-    pointer.current = null
+    if(dropped && dropped!==fen)setDropped('')
+    return releasePointer
   }, [fen, flipped, disabled])
+  function drawHand(){
+    const active=pointer.current
+    if(!active)return
+    active.frame=undefined
+    if(!hand.current)return
+    hand.current.style.transform='translate3d('+(active.x-active.left)+'px,'+(active.y-active.top)+'px,0) translate(-50%,-68%)'
+  }
+  useLayoutEffect(()=>{if(drag)drawHand()},[drag])
   function choose(square: Square | null) {
     setSel(square ? { fen, square } : null)
     onSelection?.(square)
   }
-  function activate(square: Square) {
+  function activate(square: Square, source?: Square) {
     if (!isLive || promote) return
     if (onSquare) return onSquare(square)
-    if (selected === square) return choose(null)
+    const from = source ?? selected
+    if (from === square) return choose(null)
     if (pos.get(square)?.color === legalSide) return choose(square)
-    const valid = relevant.find(m => m.to === square)
-    if (selected && valid) {
-      if (valid.promotion) setPromote({ square: selected, to: square, fen })
-      else onMove?.(valid.lan)
-    } else if (selected) onInvalid?.(selected,square)
+    // A very fast drag may end before React commits the selection.
+    const moves = source && source!==selected ? pos.moves({square:source,verbose:true}) : relevant
+    const valid = moves.find(m => m.to === square)
+    if (from && valid) {
+      if (valid.promotion) setPromote({ square: from, to: square, fen })
+      else {
+        if(source)setDropped(valid.after)
+        onMove?.(valid.lan)
+      }
+    } else if (from) onInvalid?.(from,square)
     choose(null)
   }
-  function getSquare(e: PointerEvent) {
-    const rect = board.current!.getBoundingClientRect()
+  function getSquare(e: PointerEvent,rect = board.current!.getBoundingClientRect()) {
     const col = Math.floor((e.clientX - rect.left) / rect.width * 8)
     const row = Math.floor((e.clientY - rect.top) / rect.height * 8)
     if (col < 0 || col > 7 || row < 0 || row > 7) return
@@ -92,23 +114,34 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
   }
   function down(e: PointerEvent) {
     if (!isLive || !e.isPrimary || e.button !== 0 || promote) return
-    const square = getSquare(e)
+    const rect = board.current!.getBoundingClientRect()
+    const square = getSquare(e,rect)
     if (!square) return
-    pointer.current = { fen, id: e.pointerId, square, x: e.clientX, y: e.clientY, flipped }
+    pointer.current = { fen, id: e.pointerId, square, x: e.clientX, y: e.clientY, flipped,
+      left:rect.left, top:rect.top, moving:false }
     board.current?.setPointerCapture(e.pointerId)
   }
   function moving(e: PointerEvent) {
     const active = pointer.current
     if (!active || active.id !== e.pointerId || active.fen !== fen || onSquare) return
-    if (Math.hypot(e.clientX - active.x, e.clientY - active.y) < 6 && !drag) return
-    if (pos.get(active.square)?.color !== legalSide) return
-    if (!drag) choose(active.square)
-    const rect = board.current!.getBoundingClientRect()
-    setDrag({ square: active.square, x: e.clientX - rect.left, y: e.clientY - rect.top })
+    if (!active.moving) {
+      if (Math.hypot(e.clientX - active.x, e.clientY - active.y) < 6) return
+      if (pos.get(active.square)?.color !== legalSide) return
+      active.moving=true
+      active.x=e.clientX
+      active.y=e.clientY
+      choose(active.square)
+      setDrag(active.square)
+      return
+    }
+    // Move one composited layer per frame instead of repainting all 64 buttons.
+    active.x=e.clientX
+    active.y=e.clientY
+    if (active.frame===undefined)active.frame=requestAnimationFrame(drawHand)
   }
   function cancel() {
     setDrag(null)
-    pointer.current = null
+    releasePointer()
   }
   function up(e: PointerEvent) {
     const active = pointer.current
@@ -116,10 +149,11 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
     const square = getSquare(e)
     cancel()
     if (!square || active.fen !== fen || active.flipped !== flipped) return
-    if (drag && drag.square === square) return
-    if (active.square === square || drag) activate(square)
+    if (active.moving && active.square === square) return
+    if (active.moving) activate(square,active.square)
+    else if (active.square===square) activate(square)
   }
-  const dragged = drag && pos.get(drag.square)
+  const dragged = drag && pos.get(drag)
   const start = move ? point(move.from, flipped) : [0,0]
   const end = move ? point(move.to, flipped) : [0,0]
   return <div className={'board-wrap theme-' + theme}>
@@ -131,7 +165,7 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
         const isSelected = selected === sq
         const hasMoved = move?.to === sq
         const fromLast = move?.from === sq
-        const playAnim = hasMoved && animate
+        const playAnim = hasMoved && animate && dropped !== fen
         const style = playAnim ? { '--dx': (start[0] - end[0]) * 100 + '%', '--dy': (start[1] - end[1]) * 100 + '%' } as CSSProperties : undefined
         return <button type="button" className={['sq', (i % 8 + Math.floor(i / 8)) % 2 ? 'dark' : 'light',
           isSelected && 'selected', prefs.highlight && (hasMoved || fromLast) && 'recent', sq === checkAt && 'check',
@@ -140,14 +174,14 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
           tabIndex={isLive ? 0 : -1} aria-disabled={!isLive} onClick={e => { if (!e.detail) activate(sq) }}>
           {coords && i % 8 === 0 && <span className="coord rank">{sq[1]}</span>}
           {coords && i >= 56 && <span className="coord file">{sq[0]}</span>}
-          {piece && <span style={style} className={'man' + (playAnim ? ' travel' : '') + (drag?.square === sq ? ' lifted' : '')} key={sq + piece.type + piece.color}>
+          {piece && <span style={style} className={'man' + (playAnim ? ' travel' : '') + (drag === sq ? ' lifted' : '')} key={sq + piece.type + piece.color}>
             <Piece type={piece.type} color={piece.color}/>
           </span>}
           {targets && dest && <i className={dest.captured ? 'ring' : 'dot'}/>}
         </button>
       })}
     </div>
-    {drag && dragged && <div className="in-hand" style={{ left: drag.x, top: drag.y }}><Piece {...dragged} /></div>}
+    {drag && dragged && <div className="in-hand" ref={hand}><Piece {...dragged} /></div>}
     {arrow && /^[a-h][1-8][a-h][1-8]/.test(arrow) && <Arrow lan={arrow} flip={flipped}/>}
     {promote && promote.fen === fen && !disabled &&
       <div className="promote" role="dialog" aria-label="Превращение пешки">

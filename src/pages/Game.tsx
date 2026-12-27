@@ -119,14 +119,10 @@ export function Game({ setup, settings, stats, review, coachArrow, clearArrow, h
   const botTurn = engineTurn(m, pos.turn())
   const bottom: Color = m.flipped ? 'b' : 'w'
   const top = other(bottom)
-  const balance = material(pos, 'w') - material(pos, 'b')
   const history = useMemo(() => m.turns.map(t => t.lan), [m.turns])
-  const taken = useMemo(() => {
-    const captured: Record<Color, PieceSymbol[]> = { w:[], b:[] }
-    for (const move of pos.history({ verbose:true })) if (move.captured) captured[move.color].push(move.captured)
-    return captured
-  }, [pos, m.turns])
+  const taken = useMemo(() => session.piecesTaken(index ?? history.length), [history,index])
   const historic = useMemo(() => index === null ? null : position(history.slice(0,index)), [history,index])
+  const balance = material(historic ?? pos, 'w') - material(historic ?? pos, 'b')
   function move(lan: string, computer = false) {
     const play = session.play(lan, computer, options.get().rotate)
     if (play) {
