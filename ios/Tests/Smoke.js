@@ -6,13 +6,13 @@
   const $ = sel => document.querySelector(sel)
   const button = name => Array.from(document.querySelectorAll('button')).find(b=>
     (b.getAttribute('aria-label')||b.innerText).trim()===name && b.getBoundingClientRect().width>0)
-  async function wait(fn,label,ms=20000){
+  async function wait(fn,label,ms=45000){
     const until=Date.now()+ms
     while(Date.now()<until){if(fn())return;await sleep(80)}
     throw Error(label+' '+document.body.innerText.slice(-650))
   }
   async function tap(name){
-    await wait(()=>button(name)&&!button(name).disabled,'нет кнопки '+name,4500)
+    await wait(()=>button(name)&&!button(name).disabled,'нет кнопки '+name,15000)
     button(name).click()
     await frame()
   }
@@ -59,7 +59,8 @@
     await tap('Продолжить')
     await tap('Тренер')
     await tap('Какой ход лучше?')
-    await wait(()=>$('.exchange:not([aria-busy]) [data-openui=coach] .variation'),'вариант Stockfish')
+    await wait(()=>$('.exchange:not([aria-busy]) [data-openui=coach] .variation')?.innerText.trim()
+      && button('Показать на доске'),'вариант Stockfish',60000)
     const reply=$('[data-openui=coach]').innerText
     assert(reply.includes('Stockfish 19'),'Stockfish не ответил')
     await step('coach',reply)

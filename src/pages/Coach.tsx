@@ -33,13 +33,8 @@ export function Coach({ showMove, learn, clear, setClear }: { learn:(s:Screen)=>
       const match = session.game
       const response = await answer(question, fen, job.signal, match.mode === 'bot' ? match.side : session.board.turn())
       if (job.signal.aborted) return
-      const lines = response.split('\n')
-      for (let i=2; i<=lines.length; i++) {
-        if (job.signal.aborted) return
-        setPending({question, program:lines.slice(0,i).join('\n')})
-        await new Promise(resolve => setTimeout(resolve,85))
-      }
-      if (job.signal.aborted) return
+      // The local engine already returns a complete OpenUI program. Commit it
+      // once, so a backgrounded or low-power WebView never waits on typewriter timers.
       const next = [...thread, {question,response,fen,key:Date.now()}].slice(-30)
       write('coach', next)
       setThread(next)

@@ -97,9 +97,31 @@ jobs:
           ipa=$(echo rokada-*-unsigned.ipa)
           v=${ipa#rokada-}
           tag="ios-v${v%-unsigned.ipa}"
-          target=$(gh release view "$tag" --json isDraft,targetCommitish --jq 'select(.isDraft)|.targetCommitish' || true)
-          if [[ "$target" == "$GITHUB_SHA" ]]; then
+          release=$(gh release view "$tag" --json isDraft,tagName 2>/dev/null || echo '{}')
+          if [[ "$GITHUB_REF" == "refs/heads/iphone" && "$tag" == "ios-v2.1.0" && $(jq -r '.isDraft' <<<"$release") == true ]]; then
+            test "$(gh api "repos/$GH_REPO/branches/iphone" --jq .commit.sha)" = "$GITHUB_SHA"
+            python3 - <<'PY'
+          import zipfile, plistlib
+          for name, prefix, platform in [
+              ("rokada-2.1.0-unsigned.ipa","Payload/Rokada.app/","iphoneos"),
+              ("rokada-2.1.0-simulator.zip","Rokada.app/","iphonesimulator")]:
+              with zipfile.ZipFile(name) as f:
+                  assert f.testzip() is None
+                  meta=plistlib.loads(f.read(prefix+"Info.plist"))
+                  assert meta["DTPlatformName"]==platform and meta["CFBundleShortVersionString"]=="2.1.0"
+                  assert f.read(prefix+"Web/engine/stockfish-19-lite-single.wasm")[:4]==b"\x00asm"
+                  assert "Рокада" in f.read(prefix+"Web/index.html").decode()
+                  assert b"--rokada-check" not in f.read(prefix+"Rokada")
+                  print("Verified",name,meta["CFBundleIdentifier"],platform)
+          with zipfile.ZipFile("rokada-2.1.0-xcode.zip") as f:
+              assert f.testzip() is None
+              assert "ios/Rokada.xcodeproj/project.pbxproj" in f.namelist()
+              assert "ios/Rokada/Web/index.html" in f.namelist()
+          PY
+            gh release edit "$tag" --target "$GITHUB_SHA"
             gh release upload "$tag" *.ipa *.zip SHA256SUMS.txt --clobber
+            gh release edit "$tag" --draft=false --latest=false
+            gh release view "$tag" --json url,isDraft,targetCommitish
           else
-            echo "Saved to Actions. No matching release draft at this commit."
+            echo "Saved to Actions. No matching iOS release draft."
           fi

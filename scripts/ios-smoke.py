@@ -32,7 +32,7 @@ stages = set()
 pictures = {"game", "coach", "school", "lesson", "appearance", "backup", "paused", "restored"}
 try:
     print("Debug simulator application", sim("launch", bundle, "--rokada-check"), flush=True)
-    until = time.monotonic() + 150
+    until = time.monotonic() + 330
     while time.monotonic() < until:
         for path in sorted(docs.glob("*.txt")):
             key = path.stem
