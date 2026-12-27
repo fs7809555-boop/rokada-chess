@@ -2,10 +2,10 @@ import { defineConfig, type Plugin } from 'vite'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import pkg from './package.json' with { type: 'json' }
-import { chapters } from './src/school/chapters'
-import { checkpoints } from './src/school/checkpoints'
-import { scenarios } from './src/school/scenarios'
-import { catalog } from './src/school/catalog'
+import { chapters } from './src/school/chapters.ts'
+import { checkpoints } from './src/school/checkpoints.ts'
+import { scenarios } from './src/school/scenarios.ts'
+import { catalog } from './src/school/catalog.ts'
 
 // The authoring modules validate diagrams and replay SAN with chess.js. Do that
 // on the build machine, not on the first frame after opening School on a phone.

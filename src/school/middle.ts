@@ -1,5 +1,5 @@
-import { diagram as d, find, pick, play, type Chapter } from './lesson'
-import { example } from './puzzles'
+import { diagram as d, find, pick, play, type Chapter } from './lesson.ts'
+import { example } from './puzzles.ts'
 
 export const middle:Chapter[]=[
   {

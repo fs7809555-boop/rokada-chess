@@ -1,5 +1,5 @@
 import { Chess, type Color, type Square, type PieceSymbol } from 'chess.js'
-import { initial, toMove } from '../core/chess'
+import { initial, toMove } from '../core/chess.ts'
 
 type Task = {
   id:string

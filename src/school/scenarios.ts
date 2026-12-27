@@ -1,4 +1,4 @@
-import { diagram as d } from './lesson'
+import { diagram as d } from './lesson.ts'
 import type { Color } from 'chess.js'
 export type Scenario={title:string,fen:string,side:Color,draw:boolean,goal:string,level:number}
 function challenge(title:string,fen:string,goal:string,level=1,side:Color='w',draw=false):Scenario {

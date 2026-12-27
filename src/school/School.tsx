@@ -3,11 +3,11 @@ import { lessonIndex } from './curriculum'
 import { LessonView } from './Trainer'
 import { Active, stack, useSchoolTime, type Screen } from './nav'
 import { FilterView, Practice, ProblemView, Revision } from './Practice'
-import { Speed } from './Speed'
+import { Speed } from './SpeedView'
 import { Catalog, Explore, GuideView, LineView, Openings } from './Openings'
 import { Exam, ExamResult, Tests } from './Tests'
 import { Arena, Lab } from './Lab'
-import { Audit, CorrectionView } from './Audit'
+import { Audit, CorrectionView } from './AuditView'
 import './school.css'
 
 function View({screen:t}:{screen:Screen}) {

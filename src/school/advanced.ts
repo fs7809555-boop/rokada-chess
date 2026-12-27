@@ -1,5 +1,5 @@
-import { diagram as d, find, pick, play, type Chapter } from './lesson'
-import { example } from './puzzles'
+import { diagram as d, find, pick, play, type Chapter } from './lesson.ts'
+import { example } from './puzzles.ts'
 
 const lucena=d('Ke8 Pe7 Rg1','Kh7 Ra2')
 const chain=d('Ka1 Pa5 Pb5 Pc5','Kh8 Pa7 Pb7 Pc7')

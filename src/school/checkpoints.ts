@@ -1,5 +1,5 @@
-import { diagram as d, find, pick, play, type Lesson } from './lesson'
-import { example } from './puzzles'
+import { diagram as d, find, pick, play, type Lesson } from './lesson.ts'
+import { example } from './puzzles.ts'
 
 export type Checkpoint={name:string,about:string,badge:number,questions:[chapter:number,task:Lesson][]}
 export const checkpoints:Checkpoint[]=[

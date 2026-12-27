@@ -35,6 +35,18 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         DEVELOPMENT_LANGUAGE: ru
         SWIFT_EMIT_LOC_STRINGS: NO
+  RokadaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Rokada
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rokada.chess.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Rokada
+        TARGETED_DEVICE_FAMILY: "1,2"
 schemes:
   Rokada:
     build:
@@ -44,3 +56,8 @@ schemes:
       config: Debug
     archive:
       config: Release
+    test:
+      config: Release
+      targets:
+        - name: RokadaUITests
+          parallelizable: false

@@ -1,8 +1,8 @@
-import { basics } from './basics'
-import { middle, tactics } from './middle'
-import { advanced, endings } from './advanced'
-import { pick, play, type Chapter } from './lesson'
-import { example } from './puzzles'
+import { basics } from './basics.ts'
+import { middle, tactics } from './middle.ts'
+import { advanced, endings } from './advanced.ts'
+import { pick, play, type Chapter } from './lesson.ts'
+import { example } from './puzzles.ts'
 
 const paris='e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#'
 const before=(turn:number)=>paris.split(' ').slice(0,turn*2-2).join(' ')

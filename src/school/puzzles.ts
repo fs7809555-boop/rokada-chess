@@ -1,10 +1,10 @@
 import { Chess } from 'chess.js'
-import { localDate, toMove } from '../core/chess'
-import type { Study } from './progress'
-import type { LineTask } from './lesson'
+import { localDate, toMove } from '../core/chess.ts'
+import type { Study } from './progress.ts'
+import type { LineTask } from './lesson.ts'
 import rows from './data/puzzles.json' with {type:'json'}
 
-export { motifs, groups } from './motifs'
+export { motifs, groups } from './motifs.ts'
 export type Problem = {id:string,start:string,sequence:string,rating:number,tags:string[]}
 export const puzzles:Problem[]=(rows as [string,string,string,number,string][]).map(([id,start,sequence,rating,tag])=>({id,start,sequence,rating,tags:tag.split(' ')}))
 export const byId=new Map(puzzles.map(p=>[p.id,p]))

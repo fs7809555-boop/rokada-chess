@@ -1,4 +1,4 @@
-import { diagram as d, find, pick, play, type Chapter } from './lesson'
+import { diagram as d, find, pick, play, type Chapter } from './lesson.ts'
 
 export const basics:Chapter[]=[
   {
