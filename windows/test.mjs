@@ -2,7 +2,7 @@
 // The debugging port is set in the test child environment only.
 import {chromium} from '@playwright/test'
 import {spawn,execFileSync} from 'node:child_process'
-import {mkdir,readdir,stat} from 'node:fs/promises'
+import {mkdir,readdir,stat,readFile} from 'node:fs/promises'
 import {once} from 'node:events'
 import {setTimeout as delay} from 'node:timers/promises'
 import {resolve} from 'node:path'
@@ -14,7 +14,15 @@ const exe=resolve(directory,file)
 const evidence=resolve('build/windows-check')
 await mkdir(evidence,{recursive:true})
 const port=18700+Math.floor(Math.random()*2000)
-const endpoint='http://127.0.0.1:'+port
+let endpoint='http://127.0.0.1:'+port
+const profile=resolve(process.env.RUNNER_TEMP || 'build','rokada-test-user')
+function describe(){
+  try{
+    console.log(execFileSync('python',['-X','utf8','windows/window-test.py',String(instance.pid),'describe'],{timeout:5000,encoding:'utf8'}))
+    console.log(execFileSync('powershell.exe',['-NoProfile','-Command',
+      'Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue | Select-Object ProcessName,Id,Responding | Format-Table'],{timeout:8000,encoding:'utf8'}))
+  }catch(e){console.error('Host diagnostics',e.message)}
+}
 let instance,browser,page
 const faults=[]
 function native(command,...args){
@@ -23,11 +31,22 @@ function native(command,...args){
 async function launch(){
   const start=Date.now()
   instance=spawn(exe,[],{cwd:directory,env:{...process.env,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-gpu'}})
+    WEBVIEW2_USER_DATA_FOLDER:profile,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --disable-gpu'}})
+  instance.stderr.on('data',bytes=>console.log('Native:',bytes.toString().slice(-500)))
+  instance.stdout.on('data',bytes=>console.log('Native:',bytes.toString().slice(-500)))
   instance.on('error',err=>console.error(err))
   console.log('Launching real Windows executable',file,(await stat(exe)).size,'bytes, pid',instance.pid)
-  let info
-  while(Date.now()-start<55000){
+  let info,debugPort
+  while(Date.now()-start<28000){
+    if(!debugPort){
+      const value=await readFile(resolve(profile,'EBWebView','DevToolsActivePort'),'utf8').catch(()=>undefined)
+      if(value){
+        debugPort=Number.parseInt(value,10)
+        if(debugPort)endpoint='http://127.0.0.1:'+debugPort
+        console.log('Runtime opened DevTools endpoint',debugPort)
+      }
+    }
     assert.equal(instance.exitCode,null,'App terminated before launch')
     const response=await fetch(endpoint+'/json/list').catch(()=>undefined)
     if(response?.ok){
@@ -37,6 +56,11 @@ async function launch(){
     await delay(200)
   }
   console.log('WebView2 target',info?.map(item=>item.url))
+  if(!info?.length) {
+    describe()
+    console.log('App UDF',await readdir(profile).catch(()=>[]))
+    console.log('Runtime UDF',await readdir(resolve(profile,'EBWebView')).catch(()=>[]))
+  }
   browser=await chromium.connectOverCDP(endpoint,{timeout:10000})
   page=browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().startsWith('https://rokada.invalid/'))
   assert(page,'Local app document was not loaded')
@@ -60,7 +84,14 @@ async function stop(){
 }
 const button=name=>page.getByRole('button',{name,exact:true})
 const tap=name=>button(name).click()
-const shot=async name=>{await page.screenshot({path:resolve(evidence,name+'.png'),animations:'disabled'})}
+const shot=async name=>{
+  await page.screenshot({path:resolve(evidence,name+'.png'),animations:'disabled'})
+  if (process.env.ROKADA_PROOFS==='1' && /^(01-|02-|03-|06-|08-|failure)/.test(name)){
+    const bytes=await page.screenshot({type:'jpeg',quality:68,scale:'css',animations:'disabled'})
+    const rows=bytes.toString('base64').match(/.{1,4096}/g)
+    for (const row of rows) console.log('WINDOW_'+name+' '+row)
+  }
+}
 async function layout(name,shape,selected,withScreenshot=true){
   await page.waitForSelector('.app[data-desktop='+shape+']')
   await page.waitForSelector('.desktop-bar button[aria-pressed=true][aria-label="'+selected+'"]')

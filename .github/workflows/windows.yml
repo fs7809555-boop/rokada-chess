@@ -44,6 +44,8 @@ jobs:
           Get-Item $runtime -ErrorAction Continue | Select-Object Name,VersionInfo
       - name: Launch EXE, test layouts, play, message coach and restart
         run: node windows/test.mjs
+        env:
+          ROKADA_PROOFS: '1'
       - name: Save window screenshots
         if: always()
         uses: actions/upload-artifact@v6

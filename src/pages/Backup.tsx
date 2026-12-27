@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { windows } from '../desktop/win'
 import { Check, Download, FileCheck, FileUp, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { exportText, maxBytes, parseBackup, restore, type Backup } from '../core/backup'
 import { automatic, beforeRestart, connectProfile, disconnectProfile, saveProfile, sendChunks } from '../core/autoProfile'
@@ -149,7 +150,8 @@ export default function BackupView({close}:{close:()=>void}){
     {message&&<div className="backup-status" role="status">{message}</div>}
     {!data&&<>
       <LinkedFile blocked={busy}/>
-      <small>После переустановки нажмите «Выбрать копию», откройте сохранённый файл и подтвердите замену. При необходимости снова включите автокопию.</small>
+      {windows?<small>Прогресс сохраняется в вашем профиле Windows. При замене EXE он останется на компьютере. Чтобы перенести данные на телефон или другой ПК, сохраните файл и откройте его там через «Выбрать копию».</small>:
+      <small>После переустановки нажмите «Выбрать копию», откройте сохранённый файл и подтвердите замену.{window.RokadaProfile?' При необходимости снова включите автокопию.':''}</small>}
       <small>Храните файл в надёжном месте. Сжатие не защищает данные паролем.</small>
     </>}
   </Sheet>
