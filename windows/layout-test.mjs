@@ -26,7 +26,7 @@ try{
     [370,569,'tall'],[390,595,'auto'],[462,842,'tall'],[720,1280,'auto'],
     [720,575,'auto'],[756,520,'wide'],[870,625,'wide'],[1024,680,'auto'],
     [1280,720,'tall'],[1366,731,'wide'],[1920,1080,'auto'],[2560,1440,'wide'],
-    [370,510,'tall'],[760,450,'wide'],
+    [370,510,'tall'],[760,450,'wide'],[820,420,'auto'],
   ]
   for (const [index,[width,height,mode]] of rows.entries()){
     const skin=index%12
@@ -37,7 +37,7 @@ try{
       localStorage.setItem('rokada.options',JSON.stringify({skin,pieces:skin%3,largePrint:skin%2===1,quiet:true}))
     },{skin,mode})
     await page.reload()
-    await page.waitForSelector('.app[data-desktop='+expected+'][data-skin="'+skin+'"] .sq')
+    await page.waitForSelector('.app[data-desktop='+expected+'][data-skin="'+skin+'"] .sq',{state:'attached'})
     await page.evaluate(()=>document.fonts.ready)
     const result=await page.evaluate(()=>{
       const rect=sel=>{
