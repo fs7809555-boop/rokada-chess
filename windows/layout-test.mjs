@@ -26,8 +26,10 @@ try{
     [370,569,'tall'],[390,595,'auto'],[462,842,'tall'],[720,1280,'auto'],
     [720,575,'auto'],[756,520,'wide'],[870,625,'wide'],[1024,680,'auto'],
     [1280,720,'tall'],[1366,731,'wide'],[1920,1080,'auto'],[2560,1440,'wide'],
+    [370,510,'tall'],[760,450,'wide'],
   ]
-  for (const [skin,[width,height,mode]] of rows.entries()){
+  for (const [index,[width,height,mode]] of rows.entries()){
+    const skin=index%12
     const expected=mode==='auto'?(width>=720&&10*width>=11*height?'wide':'tall'):mode
     await page.setViewportSize({width,height})
     await page.evaluate(({skin,mode})=>{

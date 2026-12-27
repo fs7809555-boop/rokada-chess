@@ -173,3 +173,34 @@
   }
   .app[data-desktop=wide] .quick-prompts button {padding:8px 11px}
 }
+
+/* High Windows display scaling can leave less work area than the usual
+   minimum client height. Keep the controls reachable on those desktops. */
+@media(max-height:568px){
+  .app[data-desktop] {--deskbar:40px;--nav:40px}
+  .app[data-desktop] nav button {flex-direction:row;font-size:11px;gap:3px}
+  .app[data-desktop] nav button>span {width:23px}
+  .app[data-desktop] nav button svg {width:17px}
+  .app[data-desktop] .game-screen .seat-caption b {font-size:14px}
+  .app[data-desktop] .game-screen .seat-caption small {font-size:11px;margin-top:1px}
+  .app[data-desktop] .game-screen .time {font-size:16px;height:29px;min-width:80px}
+  .app[data-desktop=wide] .game-screen {
+    --hud:36px;
+    grid-template-rows:minmax(0,1fr) clamp(60px,16vh,90px) auto minmax(0,1fr);
+  }
+  .app[data-desktop=wide] .game-screen .sky {padding:10px 12px}
+  .app[data-desktop=wide] .game-screen .game-actions {padding-top:8px;gap:8px}
+  .app[data-desktop=wide] .game-screen .notation {min-height:44px}
+  .app[data-desktop=wide] .game-screen .notation:has(.before-move){height:62px}
+  .app[data-desktop=wide] .game-screen .tools button {min-height:39px}
+  .app[data-desktop=wide] .game-screen .seat {align-self:stretch}
+  .app[data-desktop=tall] .game-screen{
+    --hud:36px;--sky-min:43px;--foot:78px;
+    --area:min(450px,calc(100vw - 28px),max(220px,calc(var(--height) - var(--nav) - 199px)));
+    overflow-y:auto;justify-content:safe center
+  }
+  .app[data-desktop=tall] .game-screen .sky {min-height:var(--sky-min);padding-top:4px}
+  .app[data-desktop=tall] .game-screen .game-actions {padding:0 0 5px}
+  .app[data-desktop=tall] .game-screen .notation {min-height:29px}
+  .app[data-desktop=tall] .game-screen .tools button {min-height:36px}
+}

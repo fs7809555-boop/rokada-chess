@@ -44,8 +44,6 @@ jobs:
           Get-Item $runtime -ErrorAction Continue | Select-Object Name,VersionInfo
       - name: Launch EXE, test layouts, play, message coach and restart
         run: node windows/test.mjs
-        env:
-          ROKADA_PROOFS: '1'
       - name: Check 12 themes, large displays and lesson layouts in Edge
         if: always() && hashFiles('build/windows/*.exe') != ''
         run: node windows/layout-test.mjs
@@ -63,7 +61,7 @@ jobs:
           if-no-files-found: error
   release:
     name: Publish tested single EXE on GitHub
-    if: github.ref == 'refs/heads/windows' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/windows' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows-v2.1.0]'))
     needs: portable
     runs-on: ubuntu-latest
     permissions:
@@ -73,6 +71,10 @@ jobs:
         with:
           name: rokada-windows
           path: files
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-check
+          path: screenshots
       - name: Check release target and verify the download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,13 +85,19 @@ jobs:
           tag=windows-v2.1.0
           exe=rokada-2.1.0-windows-x64.exe
           test -s "$exe"
+          cp ../screenshots/wide.jpg windows-horizontal.jpg
+          cp ../screenshots/tall.jpg windows-vertical.jpg
           sha256sum -c SHA256SUMS.txt
           test "$(gh api "repos/$GH_REPO/branches/windows" --jq .commit.sha)" = "$GITHUB_SHA"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$exe" SHA256SUMS.txt --target "$GITHUB_SHA" --latest=false \
+            gh release create "$tag" "$exe" SHA256SUMS.txt windows-horizontal.jpg windows-vertical.jpg --target "$GITHUB_SHA" --latest=false \
               --title 'Рокада 2.1 · Windows x64' --notes 'Шахматы, тренер Stockfish и школа работают офлайн. Скачайте EXE и откройте его в Windows 10 или 11 x64. Требуется системный Microsoft Edge WebView2 Runtime. Файл без цифровой подписи. Авто, горизонтальный и вертикальный вид переключаются кнопками сверху или Ctrl+1, Ctrl+2 и Ctrl+3. Прогресс хранится в профиле Windows. Для переноса на другое устройство откройте «Настройки → Резервная копия».'
           fi
           gh release view "$tag" --json url,isDraft,targetCommitish
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = false
+          test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
           curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$exe" -o retrieved.exe
           cmp "$exe" retrieved.exe
           echo "Public download matches the tested Windows binary"
+          echo '### Рокада для Windows x64' >> "$GITHUB_STEP_SUMMARY"
+          echo "[Скачать проверенный EXE](https://github.com/$GH_REPO/releases/download/$tag/$exe) · [Инструкция](https://github.com/$GH_REPO/blob/windows/windows/README.md)" >> "$GITHUB_STEP_SUMMARY"
