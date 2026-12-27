@@ -85,14 +85,18 @@ export default function BackupView({close}:{close:()=>void}){
   }
   function confirm(){
     if(!data)return
-    try{restore(data);window.location.reload()}
-    catch{notify('Не удалось записать копию. Проверьте свободное место.')}
+    try{restore(data)}
+    catch{notify('Не удалось записать копию. Проверьте свободное место.');return}
+    working(true)
+    try{sessionStorage.setItem('rokada.restored','1')}catch{ /* optional confirmation */ }
+    if(window.RokadaNative)window.RokadaNative.restart()
+    else window.location.reload()
   }
   return <Sheet title={data?'Заменить прогресс?':'Резервная копия'} close={close} className="backup">
     {data?<><Summary data={data}/>
       <p>Профиль, настройки, партии и школа на этом устройстве будут заменены данными из файла. Приложение перезапустится. Чат останется прежним.</p>
       <div className="button-pair"><button className="soft-btn" onClick={()=>{preview(undefined);notify('')}}>Отмена</button>
-        <button className="primary" onClick={confirm}><Check size={19}/>Заменить</button></div></>:
+        <button className="primary" disabled={busy} onClick={confirm}><Check size={19}/>Заменить</button></div></>:
     <>
       <p>Сохраните профиль, настройки, партии, избранное и прогресс школы. На другом устройстве откройте этот файл в настройках Рокады.</p>
       <button className="primary full" disabled={busy} onClick={save}><Download size={19}/>Сохранить в файл</button>

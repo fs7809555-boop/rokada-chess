@@ -62,6 +62,7 @@ svg {display:block;flex:none;}
 .loading {display:grid;place-items:center;flex:1;color:var(--lav);}
 .spin {animation:spin 1.15s linear infinite;}
 @keyframes spin {to{transform:rotate(360deg)}}
+.restore-toast {position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;white-space:nowrap;background:#21383c;color:#aff3cb;border:1px solid #aff3cb55;box-shadow:0 6px 20px #0005;font-size:14px;font-weight:650;padding:10px 18px;border-radius:20px;}
 .warning {text-align:center; padding:6px; font-size:12px; color:#ffe2cc; background:#651f40;}
 nav {height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);flex:none;background:#19192f;border-top:1px solid #ffffff0f;}
 nav>div {display:flex;max-width:640px;margin:auto;height:100%;}

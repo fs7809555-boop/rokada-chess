@@ -29,6 +29,16 @@ function App() {
   const [clearChat, setClearChat] = useState(false)
   const resumeOnClose = useRef(false)
   const warn = useStorageWarning()
+  const [restored,setRestored] = useState(false)
+  useEffect(()=>{
+    try{
+      if(!sessionStorage.getItem('rokada.restored'))return
+      sessionStorage.removeItem('rokada.restored')
+    }catch{return}
+    setRestored(true)
+    const timer=setTimeout(()=>setRestored(false),4500)
+    return ()=>clearTimeout(timer)
+  },[])
   useEffect(() => {
     const timer = setInterval(() => session.tick(), 200)
     function suspend() {
@@ -84,6 +94,7 @@ function App() {
     return () => document.removeEventListener('keydown',esc)
   })
   return <div className="app">
+    {restored && <div role="status" className="restore-toast">Данные восстановлены</div>}
     {warn && <div role="alert" className="warning">Мало места. Прогресс может не сохраниться.</div>}
     {tab === 'game' && <Game setup={() => open('new')} settings={() => open('settings')} hasDialog={!!dialog} stats={() => switchTo('stats')} review={()=>{
         const recent=session.state.get().career.history.find(g=>g.id===session.game.id)

@@ -299,6 +299,7 @@ test('Backup file can move lesson progress, preferences and a game to a fresh de
     expect((await storage(fresh)).marks).toBeUndefined()
     await picker.setInputFiles(file)
     await click(fresh,'Заменить')
+    await expect(fresh.getByText('Данные восстановлены')).toBeVisible()
     await expect(button(fresh,'Продолжить')).toBeVisible()
     await expect(fresh.locator('.theme-1')).toBeVisible()
     expect(await readFen(fresh)).toBe(fen)

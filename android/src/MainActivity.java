@@ -25,6 +25,7 @@ import java.util.Map;
 /** A single local origin keeps saved games stable between releases. No network permission. */
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/index.html";
     private WebView web;
     private BackupFiles files;
 
@@ -65,7 +66,7 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
         }
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl(HOME);
     }
 
     private static String mime(String name) {
@@ -119,6 +120,13 @@ public final class MainActivity extends Activity {
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(share, "Поделиться партией"));
+            });
+        }
+        // Page-initiated navigation is blocked, including location.reload on some
+        // WebViews. Reload only the bundled entry point after a confirmed import.
+        @JavascriptInterface public void restart() {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) web.loadUrl(HOME);
             });
         }
         @JavascriptInterface public void pulse() {

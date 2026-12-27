@@ -39,6 +39,7 @@ def find(phrase, timeout=45, exact=False):
 def tap(phrase, exact=False):
     rect = find(phrase, exact=exact)
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", rect))
+    print("Tap", phrase, rect, flush=True)
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 def launch(apk):
@@ -58,15 +59,20 @@ def board():
     return squares
 
 
-def backup_flow():
-    # The stock emulator uses an English system DocumentsUI.
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    tap('Игра', exact=True)
+def open_backup():
     tap('Настройки', exact=True)
     find('Темп бота')
     # Scroll to the bottom of the settings sheet even on a compact phone.
     adb('shell', 'input', 'swipe', '547', '1750', '548', '600', '500')
     tap('Резервная копия', exact=True)
+    find('Сохранить в файл')
+
+
+def backup_flow():
+    # The stock emulator uses an English system DocumentsUI.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    tap('Игра', exact=True)
+    open_backup()
     tap('Сохранить в файл')
     tap('Save', exact=True)
     find('Копия сохранена')
@@ -76,16 +82,25 @@ def backup_flow():
     data = json.loads(adb('exec-out', 'cat', '/sdcard/Download/' + filename))
     assert data['app'] == 'Rokada' and 'coach' not in data
     assert data['school']['marks']['l:e4']['clean'] == 1
+    # Prove this is a real restore by changing a preference after export.
+    assert data['options']['sound'] is True
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    tap('Отключить звук', exact=True)
+    find('Включить звук', exact=True)
+    open_backup()
     tap('Выбрать копию')
     # DocumentsUI also has a separate “Preview the file <filename>” action.
     tap(filename, exact=True)
     find('Заменить прогресс?')
     snap('10-confirm')
     tap('Заменить', exact=True)
-    find('Рыжик')
+    # The game remains accessible behind a dialog. Wait for the changed
+    # preference to reload before tapping any navigation below the sheet.
+    find('Отключить звук', exact=True)
+    snap('11-reloaded')
     tap('Школа', exact=True)
     find('Светлый угол')
-    snap('11-restored')
+    snap('12-restored')
     print("Android document picker backup and restore verified")
 
 

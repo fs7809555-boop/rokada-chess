@@ -2,6 +2,7 @@ declare const __VERSION__: string
 interface Window {
   RokadaNative?: {
     share(data: string): void
+    restart(): void
     pulse(): void
     close(): void
   }
