@@ -1,3 +1,4 @@
+import { startEngine } from '../core/stockfish'
 import { Chess, type Color } from 'chess.js'
 import { initial, resultFor, toMove } from '../core/chess'
 import { parseInfo, type Line } from '../core/engine'
@@ -43,17 +44,15 @@ export function storeReport(seed:AuditSeed,data:Point[]){
 // A single, cancellable WASM worker is reused for every ply in one game.
 // No position is sent off the device. Stop and resume between positions.
 export function scanGame(seed:AuditSeed,states:Snapshot[],from:number,onPoint:(p:Point)=>void,failed:()=>void){
-  let worker:Worker
-  try{worker=new Worker('/engine/stockfish-19-lite-single.js')}
-  catch{failed();return ()=>{}}
+  let worker:Worker|undefined
   let idx=from, last:Line|undefined,closed=false
   let watchdog=setTimeout(fail,13000)
   function stop(){
     if(closed)return
-    closed=true;clearTimeout(watchdog);worker.terminate()
+    closed=true;clearTimeout(watchdog);worker?.terminate()
   }
   function fail(){if(!closed){stop();failed()}}
-  function send(text:string){if(!closed)worker.postMessage(text)}
+  function send(text:string){if(!closed)worker?.postMessage(text)}
   function next(){
     if(closed)return
     while(idx<states.length && states[idx].done){
@@ -68,8 +67,7 @@ export function scanGame(seed:AuditSeed,states:Snapshot[],from:number,onPoint:(p
     send('position '+base+(idx?' moves '+seed.moves.slice(0,idx).join(' '):''))
     send('go depth 14 movetime 230')
   }
-  worker.onerror=fail
-  worker.onmessage=({data})=>{
+  const receive=({data}:MessageEvent)=>{
     if(closed||typeof data!=='string')return
     if(data==='uciok'){
       send('setoption name Hash value 16')
@@ -88,6 +86,11 @@ export function scanGame(seed:AuditSeed,states:Snapshot[],from:number,onPoint:(p
       idx++;next()
     }
   }
-  send('uci')
+  startEngine(instance=>{
+    worker=instance
+    worker.onerror=fail
+    worker.onmessage=receive
+    send('uci')
+  },fail,()=>closed)
   return stop
 }

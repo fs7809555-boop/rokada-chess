@@ -5,6 +5,8 @@ import { lazy, Suspense } from 'react'
 import { Game } from './pages/Game'
 import { Setup, Preferences } from './pages/Setup'
 import { Stats } from './pages/Stats'
+import { pages } from './core/assets'
+import { cacheGame } from './core/offline'
 import { unlock } from './core/audio'
 import { session, type Completed } from './core/match'
 import { useStorageWarning } from './core/storage'
@@ -127,3 +129,7 @@ function App() {
   </Presentation>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+if(pages){
+  if(document.readyState==='complete')void cacheGame()
+  else window.addEventListener('load',()=>{void cacheGame()},{once:true})
+}

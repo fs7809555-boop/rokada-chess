@@ -14,3 +14,9 @@ playwright-report/
 *.log
 public/engine/
 public/licenses/
+
+web-dist/
+ios/Rokada/Web/
+*.xcuserstate
+xcuserdata/
+ios/Rokada.xcodeproj/

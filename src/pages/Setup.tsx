@@ -1,4 +1,6 @@
 import { lazy, Suspense, useContext, useEffect, useState } from 'react'
+import { asset, pages } from '../core/assets'
+import { Offline } from './Offline'
 import { Skin, palettes } from '../core/themes'
 import { automatic } from '../core/autoProfile'
 import { Appearance, AppearanceChip } from './Appearance'
@@ -103,6 +105,7 @@ export function Preferences({ close }: {close: () => void}) {
         <ChevronRight size={17}/>
       </button>
     </div>
+    {pages&&<Offline/>}
     <div className="section-title"><h3>Цвет доски</h3>
       <button className="match-skin" aria-pressed={prefs.linkedBoard} onClick={()=>{
         configure({linkedBoard:!prefs.linkedBoard,theme:selected})
@@ -125,7 +128,7 @@ export function Preferences({ close }: {close: () => void}) {
       {window.RokadaNative&&<Toggle label="Не гасить экран" note="Во время партии и в школе" value={prefs.awake} change={()=>configure({awake:!prefs.awake})}/>}
       <Toggle label="Автоповорот вдвоём" value={prefs.rotate} change={() => configure({ rotate:!prefs.rotate })}/>
     </div>
-    <button className="licenses" onClick={() => void fetch('/licenses/third-party.txt').then(r=>r.text()).then(setCredits).catch(() => setCredits('Лицензии доступны в исходном коде.'))}>
+    <button className="licenses" onClick={() => void fetch(asset('licenses/third-party.txt')).then(r=>r.text()).then(setCredits).catch(() => setCredits('Лицензии доступны в исходном коде.'))}>
       Рокада {__VERSION__} · Stockfish 19 · Лицензии <ChevronRight size={14}/></button>
   </Sheet>
 }

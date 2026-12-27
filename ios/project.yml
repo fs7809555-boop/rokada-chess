@@ -1,0 +1,46 @@
+name: Rokada
+options:
+  bundleIdPrefix: dev.rokada
+  deploymentTarget:
+    iOS: "16.4"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.1.0"
+    CURRENT_PROJECT_VERSION: "21"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.4"
+targets:
+  Rokada:
+    type: application
+    platform: iOS
+    sources:
+      - path: Rokada
+        excludes:
+          - Web
+          - Info.plist
+      - path: Rokada/Web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rokada.chess
+        INFOPLIST_FILE: Rokada/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        DEVELOPMENT_LANGUAGE: ru
+        SWIFT_EMIT_LOC_STRINGS: NO
+schemes:
+  Rokada:
+    build:
+      targets:
+        Rokada: all
+    run:
+      config: Debug
+    archive:
+      config: Release

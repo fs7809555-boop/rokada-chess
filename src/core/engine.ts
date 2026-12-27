@@ -1,3 +1,4 @@
+import { startEngine } from './stockfish'
 import { Chess, type Move } from 'chess.js'
 import { bots, initial, price } from './chess'
 
@@ -79,11 +80,8 @@ export function search({ fen, history, bot, time, depth, variations = 1, maxWait
     }
     if (signal?.aborted) return abort()
     signal?.addEventListener('abort', abort)
-    try { worker = new Worker('/engine/stockfish-19-lite-single.js') }
-    catch { return fail() }
     const send = (text: string) => worker?.postMessage(text)
-    worker.onerror = fail
-    worker.onmessage = event => {
+    const receive = (event:MessageEvent) => {
       if (done || typeof event.data !== 'string') return
       const msg = event.data as string
       if (msg === 'uciok') {
@@ -107,7 +105,12 @@ export function search({ fen, history, bot, time, depth, variations = 1, maxWait
         resolve({ best, lines: lines.filter(Boolean), engine: 'Stockfish' })
       }
     }
-    send('uci')
+    startEngine(instance=>{
+      worker=instance
+      worker.onerror=fail
+      worker.onmessage=receive
+      send('uci')
+    },fail,()=>done)
   })
 }
 

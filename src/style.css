@@ -194,3 +194,25 @@ nav button[aria-current]>span {background:#ffc36f19;}
 .backup-auto small{margin-top:5px}
 .backup-auto small.file-alert{color:var(--danger,#ffa5ab);margin-top:12px}
 .backup-auto .button-pair button{padding:0 6px;font-size:13px;gap:4px}
+/* Safari and installed apps with a camera cut-out or a Home indicator. */
+:root{--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}
+#root{padding:var(--top) var(--right) var(--bottom) var(--left)}
+.app{--height:calc(100vh - var(--top) - var(--bottom))}
+@supports(height:100dvh){.app{--height:calc(100dvh - var(--top) - var(--bottom))}}
+.app nav{height:var(--nav);padding-bottom:0}
+.app .scrim{inset:var(--top) var(--right) 0 var(--left)}
+.app .game-screen{--area:min(510px,calc(100vw - var(--left) - var(--right) - 2 * var(--side)),calc(var(--height) - var(--nav) - var(--foot) - var(--sky-min) - 2 * var(--hud) - 2px))}
+@media(min-width:700px) and (min-aspect-ratio:11/10), (max-height:540px) and (orientation:landscape){
+ .app .game-screen{--area:min(calc((100vw - var(--left) - var(--right)) * .54),calc(var(--height) - var(--nav) - 2 * var(--hud) - 34px),620px)}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .app .game-screen{--area:min(calc((100vw - var(--left) - var(--right)) * .51),calc(var(--height) - var(--nav) - 2 * var(--hud) - 9px));grid-template-columns:var(--area) minmax(0,min(calc((100vw - var(--left) - var(--right)) * .43),345px))}
+}
+.offline-info{background:var(--inset);padding:14px;border:1px solid var(--line);border-radius:16px;margin:12px 0}
+.offline-info strong{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--gold)}
+.offline-info small{display:block;margin-top:8px;line-height:1.45}
+.offline-info small svg{display:inline;vertical-align:text-bottom;color:var(--lav)}
+.offline-info button{margin-top:12px}
+body{touch-action:manipulation;-webkit-user-select:none}
+input,textarea,pre,.reply{-webkit-user-select:text}
+.board{-webkit-touch-callout:none}

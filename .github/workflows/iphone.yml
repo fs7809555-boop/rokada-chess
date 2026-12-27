@@ -1,0 +1,79 @@
+name: iOS
+on:
+  push:
+    branches: [iphone]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Build device and simulator apps, test offline on iPhone
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Prepare Xcode and dependencies
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          npm ci
+      - run: npm test
+      - name: Test game, local coach, lessons, backups, pause and restart
+        run: bash scripts/ios.sh
+      - name: Keep build logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-check
+          path: build/ios-evidence/
+          if-no-files-found: warn
+      - name: Save tested app for Simulator, Xcode project and unsigned device archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: rokada-iphone
+          path: build/iphone/
+          if-no-files-found: error
+      - name: Explain installation
+        run: |
+          echo '### Рокада для iPhone' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Открыть в Safari](https://fs7809555-boop.github.io/rokada-chess/) · [Установка и подпись](https://github.com/fs7809555-boop/rokada-chess/blob/iphone/ios/README.md)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Архив для устройства требует подписи Apple. Для запуска через Safari достаточно добавить страницу на экран «Домой».' >> "$GITHUB_STEP_SUMMARY"
+  assets:
+    name: Attach to a matching draft only
+    needs: ios
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: rokada-iphone
+          path: files
+      - name: Check target, hashes and draft state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd files
+          sha256sum -c SHA256SUMS.txt
+          ipa=$(echo rokada-*-unsigned.ipa)
+          v=${ipa#rokada-}
+          tag="ios-v${v%-unsigned.ipa}"
+          target=$(gh release view "$tag" --json isDraft,targetCommitish --jq 'select(.isDraft)|.targetCommitish' || true)
+          if [[ "$target" == "$GITHUB_SHA" ]]; then
+            gh release upload "$tag" *.ipa *.zip SHA256SUMS.txt --clobber
+          else
+            echo "Saved to Actions. No matching release draft at this commit."
+          fi
