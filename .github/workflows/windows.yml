@@ -46,6 +46,9 @@ jobs:
         run: node windows/test.mjs
         env:
           ROKADA_PROOFS: '1'
+      - name: Check 12 themes, large displays and lesson layouts in Edge
+        if: always() && hashFiles('build/windows/*.exe') != ''
+        run: node windows/layout-test.mjs
       - name: Save window screenshots
         if: always()
         uses: actions/upload-artifact@v6

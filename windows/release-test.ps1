@@ -23,6 +23,16 @@ public static class WindowInput {
     if(!GetClientRect(window,out r)||!ClientToScreen(window,ref p))throw new Exception("Invalid window");
     return new int[]{p.x,p.y,r.right,r.bottom};
   }
+  [DllImport("user32.dll")] static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extra);
+  public static void Shortcut(int digit){
+    byte code=(byte)(48+digit);
+    keybd_event(17,0,0,UIntPtr.Zero);
+    System.Threading.Thread.Sleep(80);
+    keybd_event(code,0,0,UIntPtr.Zero);
+    System.Threading.Thread.Sleep(150);
+    keybd_event(code,0,2,UIntPtr.Zero);
+    keybd_event(17,0,2,UIntPtr.Zero);
+  }
   public static void Click(int x,int y){
     if(!SetCursorPos(x,y))throw new Exception("Mouse input unavailable");
     System.Threading.Thread.Sleep(60);
@@ -102,15 +112,17 @@ try {
   $tall=$root.Current.BoundingRectangle.Width
   if ($wide -le $tall) {throw 'Expected a narrower native window'}
   Write-Host "Native widths" $wide $tall
-  [Windows.Forms.SendKeys]::SendWait('^1')
+  [void][WindowInput]::SetForegroundWindow($app.MainWindowHandle)
+  [WindowInput]::Shortcut(1)
   Start-Sleep -Milliseconds 300
   python windows/window-test.py $app.Id resize 390 595
   Save-Picture 'compact'
   python windows/window-test.py $app.Id resize 966 651
   Save-Picture 'auto'
-  [Windows.Forms.SendKeys]::SendWait('^2')
+  [void][WindowInput]::SetForegroundWindow($app.MainWindowHandle)
+  [WindowInput]::Shortcut(2)
   Start-Sleep -Milliseconds 500
-  if ($root.Current.BoundingRectangle.Width -lt $wide-2) {throw 'Ctrl+2 did not change the window'}
+  if ($root.Current.BoundingRectangle.Width -lt ($wide-2)) {throw 'Ctrl+2 did not change the window'}
   Use-Control 'e2, Пешка, белые'
   $timer=[Diagnostics.Stopwatch]::StartNew()
   Use-Control 'e4'
@@ -139,7 +151,8 @@ try {
   Save-Picture 'lesson'
   Use-Control 'Назад'
   Use-Control 'Игра'
-  [Windows.Forms.SendKeys]::SendWait('^3')
+  [void][WindowInput]::SetForegroundWindow($app.MainWindowHandle)
+  [WindowInput]::Shortcut(3)
   Start-Sleep -Milliseconds 550
   Use-Control 'Продолжить'
   Stop-Rokada

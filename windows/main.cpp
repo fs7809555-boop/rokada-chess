@@ -23,7 +23,8 @@ using std::wstring;
 namespace {
 constexpr wchar_t windowClass[] = L"RokadaChess.Desktop.2";
 constexpr wchar_t title[] = L"Рокада · Шахматы";
-constexpr UINT pickFile = WM_APP + 1, closeGame = WM_APP + 2, startupFailed = WM_APP + 3;
+constexpr UINT pickFile = WM_APP + 1, closeGame = WM_APP + 2, startupFailed = WM_APP + 3,
+    keyboardLayout = WM_APP + 4;
 constexpr UINT_PTR stopTimer = 4;
 HWND host = nullptr;
 ComPtr<ICoreWebView2Environment> environment;
@@ -94,6 +95,23 @@ HRESULT attach(HRESULT hr, ICoreWebView2Controller *created) {
     if (SUCCEEDED(controller.As(&themed)))
         themed->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{255,16,16,40});
     EventRegistrationToken token{};
+    // WebView2 can reserve Ctrl+digits for browser tabs. Handle them before
+    // browser accelerator processing, then defer the resize to the UI loop.
+    hr = controller->add_AcceleratorKeyPressed(Callback<ICoreWebView2AcceleratorKeyPressedEventHandler>(
+        [](ICoreWebView2Controller*, ICoreWebView2AcceleratorKeyPressedEventArgs *event) -> HRESULT {
+            COREWEBVIEW2_KEY_EVENT_KIND kind{};
+            UINT key = 0;
+            event->get_KeyEventKind(&kind);
+            event->get_VirtualKey(&key);
+            if (kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && key >= '1' && key <= '3'
+                && (GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_SHIFT) & 0x8000)
+                && !(GetKeyState(VK_MENU) & 0x8000)) {
+                event->put_Handled(TRUE);
+                PostMessageW(host, keyboardLayout, key, 0);
+            }
+            return S_OK;
+        }).Get(), &token);
+    if (FAILED(hr)) return failed(hr);
     hr = web->AddWebResourceRequestedFilter(L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
     if (FAILED(hr)) return failed(hr);
     hr = web->add_WebResourceRequested(Callback<ICoreWebView2WebResourceRequestedEventHandler>(
@@ -179,6 +197,10 @@ LRESULT CALLBACK handler(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     case WM_POWERBROADCAST:
         if (w == PBT_APMSUSPEND && web) web->PostWebMessageAsString(L"suspend");
         return TRUE;
+    case keyboardLayout:
+        if (web && !closing) web->PostWebMessageAsString(w == '1' ? L"mode:auto" :
+            w == '2' ? L"mode:wide" : L"mode:tall");
+        return 0;
     case pickFile: {
         if (closing || !web || fileRequest.empty()) return 0;
         wstring answer = files::choose(hwnd, fileRequest);
