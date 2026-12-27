@@ -13,30 +13,6 @@ user.GetWindowThreadProcessId.argtypes = [w.HWND, c.POINTER(w.DWORD)]
 user.GetWindowRect.argtypes = user.GetClientRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
 user.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
 user.MoveWindow.argtypes = [w.HWND, c.c_int, c.c_int, c.c_int, c.c_int, w.BOOL]
-if sys.argv[2] == 'describe':
-    callback = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
-    user.GetClassNameW.argtypes = user.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, c.c_int]
-    user.EnumChildWindows.argtypes = [w.HWND, callback, w.LPARAM]
-    user.EnumWindows.argtypes = [callback, w.LPARAM]
-    user.SendMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
-    @callback
-    def describe(window, nested):
-        pid = w.DWORD()
-        user.GetWindowThreadProcessId(window, c.byref(pid))
-        if pid.value != int(sys.argv[1]):
-            return True
-        cls, title = c.create_unicode_buffer(256), c.create_unicode_buffer(768)
-        user.GetClassNameW(window, cls, 256)
-        user.GetWindowTextW(window, title, 768)
-        if cls.value == 'Static':
-            user.SendMessageW(window, 13, 768, c.addressof(title))
-        print('Win32', cls.value, title.value)
-        if not nested:
-            user.EnumChildWindows(window, describe, 1)
-        return True
-    user.EnumWindows(describe, 0)
-    sys.exit(0)
-
 hwnd = user.FindWindowW('RokadaChess.Desktop.2', None)
 pid = w.DWORD()
 if not hwnd or not user.GetWindowThreadProcessId(hwnd, c.byref(pid)) or pid.value != int(sys.argv[1]):
