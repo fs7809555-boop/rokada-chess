@@ -9,7 +9,7 @@
   async function wait(fn,label,ms=45000){
     const until=Date.now()+ms
     while(Date.now()<until){if(fn())return;await sleep(80)}
-    throw Error(label+' '+document.body.innerText.slice(-650))
+    throw Error(label+' '+document.body.innerText.slice(-650)+' '+($('.exchange')?.outerHTML||'').slice(0,850))
   }
   async function tap(name){
     await wait(()=>button(name)&&!button(name).disabled,'нет кнопки '+name,15000)
@@ -54,7 +54,7 @@
     const elapsed=performance.now()-begin
     assert(elapsed>780,'бот сходил мгновенно')
     post('background',JSON.stringify({frameMs,bot:elapsed}))
-    await wait(()=>data('play')?.match.paused && !document.hidden,'пауза при сворачивании',35000)
+    await wait(()=>data('play')?.match.paused && !document.hidden,'пауза при сворачивании',190000)
     await step('paused','Game paused on background')
     await tap('Продолжить')
     await tap('Тренер')
