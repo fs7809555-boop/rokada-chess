@@ -21,20 +21,22 @@ def adb(*args, timeout=30):
 def snap(label):
     (OUT / (label + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
-def wait_for_pixel_launcher(root):
+def recover_pixel_launcher(root):
     # Some GitHub Android 15 images show this system dialog on cold boot.
     # Only dismiss the unrelated launcher dialog on the disposable runner.
     # Never dismiss an ANR from the app under test.
     if os.getenv('GITHUB_ACTIONS') != 'true':
         return False
     title = root.find(".//node[@resource-id='android:id/alertTitle']")
-    button = root.find(".//node[@resource-id='android:id/aerr_wait']")
+    button = root.find(".//node[@resource-id='android:id/aerr_close']")
     if title is None or button is None or title.get('package') != 'android':
         return False
-    if title.get('text') != "Pixel Launcher isn't responding" or button.get('text') != 'Wait':
+    if title.get('text') != "Pixel Launcher isn't responding" or button.get('text') != 'Close app':
         return False
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", button.get("bounds")))
-    print("Waiting for Pixel Launcher on the Android 15 runner", flush=True)
+    if adb('shell', 'getprop', 'ro.kernel.qemu').strip() != b'1':
+        return False
+    print("Restarting the stalled Pixel Launcher on the disposable emulator", flush=True)
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
     return True
 
@@ -47,7 +49,7 @@ def find(phrase, timeout=60, exact=False):
             data = adb("exec-out", "cat", "/sdcard/rokada-dump.xml")
             (OUT / "last.xml").write_bytes(data)
             root = ElementTree.fromstring(data)
-            if wait_for_pixel_launcher(root):
+            if recover_pixel_launcher(root):
                 time.sleep(1)
                 continue
             for node in root.iter("node"):
