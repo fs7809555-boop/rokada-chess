@@ -94,18 +94,21 @@ types = {
     '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg',
     '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.wav': 'audio/wav',
 }
+sp.run(['node', 'windows/pack-art.mjs'], check=True)
 assets = ['#pragma once', 'static constexpr Asset assets[] = {']
 total = packed = 0
 for i, path in enumerate(sorted(p for p in WEB.rglob('*') if p.is_file()), start=101):
     url = '/' + path.relative_to(WEB).as_posix()
-    content = path.read_bytes()
+    encoded = WORK / 'art' / (path.name + '.webp')
+    resource = encoded if path.parent == WEB / 'art' and encoded.is_file() else path
+    content = resource.read_bytes()
     if not content:
         raise ValueError(url + ' is empty')
     data, compressed = pack(content)
     filename = f'file{i}.dat'
     (WORK / filename).write_bytes(data)
     rc.append(f'{i} RCDATA "{filename}"')
-    mime = types.get(path.suffix.lower(), 'application/octet-stream')
+    mime = types.get(resource.suffix.lower(), 'application/octet-stream')
     assets.append(f'  {{L{json.dumps(url)}, L"{mime}", {i}, {len(content)}, {str(compressed).lower()}}},')
     total += len(content)
     packed += len(data)

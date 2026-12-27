@@ -32,13 +32,13 @@ async function launch(){
   const start=Date.now()
   instance=spawn(exe,[],{cwd:directory,env:{...process.env,
     WEBVIEW2_USER_DATA_FOLDER:profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --disable-gpu'}})
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --force-renderer-accessibility'}})
   instance.stderr.on('data',bytes=>console.log('Native:',bytes.toString().slice(-500)))
   instance.stdout.on('data',bytes=>console.log('Native:',bytes.toString().slice(-500)))
   instance.on('error',err=>console.error(err))
   console.log('Launching real Windows executable',file,(await stat(exe)).size,'bytes, pid',instance.pid)
   let info,debugPort
-  while(Date.now()-start<28000){
+  while(Date.now()-start<12500){
     if(!debugPort){
       const value=await readFile(resolve(profile,'EBWebView','DevToolsActivePort'),'utf8').catch(()=>undefined)
       if(value){
@@ -58,6 +58,11 @@ async function launch(){
   console.log('WebView2 target',info?.map(item=>item.url))
   if(!info?.length) {
     describe()
+    try {
+      console.log(execFileSync('powershell.exe',['-NoProfile','-File','windows/window-probe.ps1',String(instance.pid),evidence],{timeout:32000,encoding:'utf8'}))
+      const jpg=await readFile(resolve(evidence,'release.jpg'))
+      for (const row of jpg.toString('base64').match(/.{1,4096}/g))console.log('WINDOW_release '+row)
+    } catch (e){console.log('View probe',e.message)}
     console.log('App UDF',await readdir(profile).catch(()=>[]))
     console.log('Runtime UDF',await readdir(resolve(profile,'EBWebView')).catch(()=>[]))
   }
