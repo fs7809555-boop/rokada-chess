@@ -24,6 +24,36 @@ public static class WindowInput {
     return new int[]{p.x,p.y,r.right,r.bottom};
   }
   [DllImport("user32.dll")] static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extra);
+  [StructLayout(LayoutKind.Explicit, Size=40)]
+  public struct Input {
+    [FieldOffset(0)] public uint type;
+    [FieldOffset(8)] public ushort key;
+    [FieldOffset(10)] public ushort value;
+    [FieldOffset(12)] public uint flags;
+  }
+  [DllImport("user32.dll")] static extern uint SendInput(uint count,Input[] data,int size);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  public static void FileName(IntPtr dialog,string file){
+    // Windows common dialogs focus the filename field. Write only to this
+    // application's own dialog and leave the user's clipboard untouched.
+    if(dialog==IntPtr.Zero || dialog!=GetForegroundWindow())throw new Exception("Inactive file dialog");
+    keybd_event(17,0,0,UIntPtr.Zero);
+    keybd_event(65,0,0,UIntPtr.Zero);
+    keybd_event(65,0,2,UIntPtr.Zero);
+    keybd_event(17,0,2,UIntPtr.Zero);
+    System.Threading.Thread.Sleep(120);
+    Input[] chars=new Input[2*file.Length];
+    for(int i=0;i<file.Length;i++) {
+      chars[i*2]=new Input{type=1,value=file[i],flags=4};
+      chars[i*2+1]=new Input{type=1,value=file[i],flags=6};
+    }
+    if(SendInput((uint)chars.Length,chars,Marshal.SizeOf(typeof(Input)))!=chars.Length)
+      throw new Exception("File name could not be entered");
+    System.Threading.Thread.Sleep(260);
+    if(dialog!=GetForegroundWindow())throw new Exception("File dialog lost focus");
+    keybd_event(13,0,0,UIntPtr.Zero);
+    keybd_event(13,0,2,UIntPtr.Zero);
+  }
   public static void Shortcut(int digit){
     byte code=(byte)(48+digit);
     keybd_event(17,0,0,UIntPtr.Zero);
@@ -109,23 +139,11 @@ function Complete-Picker([string]$title, [string]$path){
   } while((Get-Date) -lt $until)
   if (!$dialog -or $dialog.Current.ProcessId -ne $app.Id) {throw "File picker not found $title"}
   Start-Sleep -Milliseconds 600
-  $fields=$dialog.FindAll($subtree,[System.Windows.Automation.PropertyCondition]::new(
-      $element::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit))
-  $entry=$fields | Where-Object { $_.Current.AutomationId -in ('1001','1148','1152') } | Select-Object -First 1
-  if (!$entry) {
-    $entry=$fields | Where-Object { $_.Current.HasKeyboardFocus } | Select-Object -First 1
-  }
-  if (!$entry) {
-    foreach ($item in $fields) { Write-Host "Picker field" $item.Current.Name $item.Current.AutomationId }
-    throw "File name control missing"
-  }
-  $entry.SetFocus()
-  $entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+  $handle=[IntPtr]$dialog.Current.NativeWindowHandle
+  [void][WindowInput]::SetForegroundWindow($handle)
   Start-Sleep -Milliseconds 250
-  $ok=$dialog.FindFirst($subtree,[System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty,'1'))
-  if (!$ok) {throw 'Missing OK in the native file chooser'}
-  $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-  Start-Sleep -Milliseconds 600
+  [WindowInput]::FileName($handle,$path)
+  Start-Sleep -Milliseconds 860
 }
 function Switch-Window([string]$command) {
   python windows/window-test.py $app.Id $command

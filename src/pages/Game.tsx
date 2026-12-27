@@ -6,6 +6,7 @@ import { bots, colorName, controls, duration, material, minutes, moveTitle, othe
 import { canUndo, engineTurn, session, type Match } from '../core/match'
 import { chooseBotMove, search } from '../core/engine'
 import { configure, options } from '../core/storage'
+import { windows } from '../desktop/win'
 import { tap } from '../core/audio'
 import { Board } from '../ui/Board'
 import { Avatar, IconButton } from '../ui/Common'
@@ -62,15 +63,22 @@ function Moves({ match, select, index, stop }: {match: Match, select: (i:number)
   useEffect(() => {
     const strip = bar.current
     if (!strip) return
-    if (index === null) {
-      strip.scrollLeft = strip.scrollWidth
-      strip.scrollTop = strip.scrollHeight
+    function follow(){
+      if (!strip)return
+      if (index === null) {
+        strip.scrollLeft = strip.scrollWidth
+        if(windows)strip.scrollTop = strip.scrollHeight
+      } else {
+        const current = strip.querySelector<HTMLElement>('.now')
+        strip.scrollLeft = current ? current.offsetLeft - strip.clientWidth/2 : 0
+        if(windows)strip.scrollTop = current ? current.offsetTop - strip.clientHeight/2 : 0
+      }
     }
-    else {
-      const current = strip.querySelector<HTMLElement>('.now')
-      strip.scrollLeft = current ? current.offsetLeft - strip.clientWidth/2 : 0
-      strip.scrollTop = current ? current.offsetTop - strip.clientHeight/2 : 0
-    }
+    follow()
+    if (!windows) return
+    const observer = new ResizeObserver(follow)
+    observer.observe(strip)
+    return ()=>observer.disconnect()
   }, [match.turns, index])
   return <div className="notation">
     <button aria-label={index !== null ? 'Завершить просмотр' : 'Просмотреть ходы'} onClick={() => index !== null ? stop() : select(0)}

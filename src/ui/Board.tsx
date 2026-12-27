@@ -1,7 +1,8 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { coordinate, indexOf, names, toMove } from '../core/chess'
 import { options } from '../core/storage'
+import { windows } from '../desktop/win'
 import { Skin, palettes } from '../core/themes'
 import { Piece } from './Piece'
 import './board.css'
@@ -52,6 +53,9 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
   const targets = hints ?? prefs.targets, coords = coordinates ?? prefs.coords
   const board = useRef<HTMLDivElement>(null)
   const pos = useMemo(() => new Chess(fen), [fen])
+  // A single tab stop on desktop. Arrow keys move in screen coordinates even
+  // if the board is viewed from Black's side. A button already accepts Space/Enter.
+  const [cursor,setCursor]=useState<Square>(()=>flipped?'e7':'e2')
   const [sel, setSel] = useState<Selection | null>(null)
   const [promote, setPromote] = useState<Selection & { to: Square } | null>(null)
   const [drag, setDrag] = useState<Square | null>(null)
@@ -64,6 +68,31 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
   const checkAt = pos.isCheck() ? pos.findPiece({ color: pos.turn(), type: 'k' })[0] : null
   const move = last && last.length >= 4 ? toMove(last) : null
   const isLive = !disabled && (onMove || onSquare)
+  function navigate(event:KeyboardEvent<HTMLDivElement>){
+    if (!isLive || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+    if (event.key==='Escape' && (promote || selected)) {
+      event.preventDefault()
+      event.stopPropagation()
+      setPromote(null)
+      choose(null)
+      return
+    }
+    const from=(event.target as HTMLElement).closest<HTMLElement>('[data-sq]')?.dataset.sq
+    if(!from || promote)return
+    const index=indexOf(from,flipped)
+    let target=index
+    switch(event.key){
+      case 'ArrowLeft': if(index%8>0)target--;break
+      case 'ArrowRight': if(index%8<7)target++;break
+      case 'ArrowUp': if(index>=8)target-=8;break
+      case 'ArrowDown': if(index<56)target+=8;break
+      case 'Home': target=index-index%8;break
+      case 'End': target=index-index%8+7;break
+      default:return
+    }
+    event.preventDefault()
+    if(target!==index)board.current?.querySelector<HTMLButtonElement>('[data-sq="'+coordinate(target,flipped)+'"]')?.focus()
+  }
   function releasePointer(){
     const active=pointer.current
     if(active?.frame!==undefined)cancelAnimationFrame(active.frame)
@@ -159,7 +188,7 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
   return <div className={'board-wrap theme-' + theme}>
     <div data-fen={fen} className={'board' + (isLive ? ' interactive' : '')} ref={board}
       onPointerDown={down} onPointerMove={moving} onPointerCancel={cancel} onPointerUp={up}
-      role="group" aria-label="Шахматная доска">
+      role="group" aria-label="Шахматная доска" onKeyDown={windows?navigate:undefined}>
       {Array.from({ length: 64 }, (_, i) => {
         const sq = coordinate(i, flipped), piece = blank ? undefined : pos.get(sq), dest = relevant.find(m => m.to === sq)
         const isSelected = selected === sq
@@ -171,7 +200,8 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
           isSelected && 'selected', prefs.highlight && (hasMoved || fromLast) && 'recent', sq === checkAt && 'check',
           focusSquares?.includes(sq) && 'highlight'].filter(Boolean).join(' ')}
           key={sq} data-sq={sq} aria-label={squareLabel(sq, piece)} aria-pressed={isSelected}
-          tabIndex={isLive ? 0 : -1} aria-disabled={!isLive} onClick={e => { if (!e.detail) activate(sq) }}>
+          tabIndex={isLive && (!windows || sq===cursor) ? 0 : -1} onFocus={windows?()=>setCursor(sq):undefined}
+          aria-disabled={!isLive} onClick={e => { if (!e.detail) activate(sq) }}>
           {coords && i % 8 === 0 && <span className="coord rank">{sq[1]}</span>}
           {coords && i >= 56 && <span className="coord file">{sq[0]}</span>}
           {piece && <span style={style} className={'man' + (playAnim ? ' travel' : '') + (drag === sq ? ' lifted' : '')} key={sq + piece.type + piece.color}>
