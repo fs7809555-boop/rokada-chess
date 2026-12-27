@@ -77,7 +77,8 @@ def backup_flow():
     assert data['app'] == 'Rokada' and 'coach' not in data
     assert data['school']['marks']['l:e4']['clean'] == 1
     tap('Выбрать копию')
-    tap(filename)
+    # DocumentsUI also has a separate “Preview the file <filename>” action.
+    tap(filename, exact=True)
     find('Заменить прогресс?')
     snap('10-confirm')
     tap('Заменить', exact=True)
