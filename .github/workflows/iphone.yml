@@ -1,7 +1,7 @@
-name: iOS
+name: iOS compatibility
 on:
   push:
-    branches: [iphone]
+    branches: [ios-compat]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: c596eaaae5095ebb1fd3cc53ceeafea1d043a230
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -32,14 +33,15 @@ jobs:
           retention-days: 2
   ios:
     needs: bundle
-    name: Build device and simulator apps, test offline on iPhone
-    runs-on: macos-26
+    name: Build and verify on the previous macOS image
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       DO_NOT_TRACK: 1
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: c596eaaae5095ebb1fd3cc53ceeafea1d043a230
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
@@ -48,6 +50,10 @@ jobs:
       - name: Install pinned XcodeGen from its official release
         run: |
           set -euo pipefail
+          if [[ -d /Applications/Xcode_16.4.app/Contents/Developer ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
           xcodebuild -version
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 --max-time 100 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
@@ -108,8 +114,9 @@ jobs:
           v=${ipa#rokada-}
           tag="ios-v${v%-unsigned.ipa}"
           release=$(gh release view "$tag" --json isDraft,tagName 2>/dev/null || echo '{}')
-          if [[ "$GITHUB_REF" == "refs/heads/iphone" && "$tag" == "ios-v2.1.0" && $(jq -r '.isDraft' <<<"$release") == true ]]; then
-            test "$(gh api "repos/$GH_REPO/branches/iphone" --jq .commit.sha)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == "refs/heads/ios-compat" && "$tag" == "ios-v2.1.0" && $(jq -r '.isDraft' <<<"$release") == true ]]; then
+            test "$(gh api "repos/$GH_REPO/branches/ios-compat" --jq .commit.sha)" = "$GITHUB_SHA"
+            test "$(gh api "repos/$GH_REPO/branches/iphone" --jq .commit.sha)" = "c596eaaae5095ebb1fd3cc53ceeafea1d043a230"
             python3 - <<'PY'
           import zipfile, plistlib
           for name, prefix, platform in [
@@ -128,7 +135,7 @@ jobs:
               assert "ios/Rokada.xcodeproj/project.pbxproj" in f.namelist()
               assert "ios/Rokada/Web/index.html" in f.namelist()
           PY
-            gh release edit "$tag" --target "$GITHUB_SHA"
+            gh release edit "$tag" --target "c596eaaae5095ebb1fd3cc53ceeafea1d043a230"
             gh release upload "$tag" *.ipa *.zip SHA256SUMS.txt --clobber
             gh release edit "$tag" --draft=false --latest=false
             gh release view "$tag" --json url,isDraft,targetCommitish
