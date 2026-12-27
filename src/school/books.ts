@@ -1,23 +1,18 @@
 import { Chess, type Color } from 'chess.js'
 import { colorName, initial, position, sanList, toMove } from '../core/chess'
-import data from './data/openings.json' with {type:'json'}
 import branches from './data/branches.json' with {type:'json'}
 import { gambits, counter, gambitPractice, systems, type Guide } from './guides'
 import { lineFrom, type LineTask } from './lesson'
-import { localTitle, normalize } from './names'
+import { normalize } from './names'
+import { catalog } from './catalog'
+export { catalog }
+export type { Entry } from './catalog'
 
-export type Entry={id:string,title:string,variant:string,code:string,pgn:string,key:string,gambit:boolean,sequence:string}
 export type BookLine={ id:string,title:string,variant:string,summary:string,moves:string[],guide?:Guide,code:string,base:number }
 export const guides=[...gambits,...counter,...gambitPractice,...systems]
 export const guideMap=new Map(guides.map(g=>[g.id,g]))
 export const branchKey=(guide:Guide,index:number)=>guide.id+'_'+index
 export const practiceKey=(id:string,side:Color)=>'o:'+id+':'+side
-export const catalog:Entry[]=(data as [string,string,string,string][]).map(([code,raw,sequence,pgn],n)=>{
-  const {title,subtitle,aliases}=localTitle(raw)
-  const gambit=/gambit/i.test(raw)
-  const key=normalize([code,title,subtitle,aliases,raw,pgn,sequence,gambit?'гамбит':''].join(' '))
-  return {id:'db'+n,title,variant:subtitle,code,pgn,key,gambit,sequence}
-})
 export const gambitCount=catalog.filter(t=>t.gambit).length
 const catalogMap=new Map(catalog.map(t=>[t.id,t]))
 const variants=branches as unknown as Record<string,[string,number,number][]>
