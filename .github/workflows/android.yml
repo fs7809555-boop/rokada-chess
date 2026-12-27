@@ -39,6 +39,23 @@ jobs:
           name: rokada-android
           path: build/rokada-unsigned.apk
           if-no-files-found: error
+      # The public, signed build is kept separate from this job's unsigned snapshot.
+      - name: Verify the published Android 2.1 installer
+        if: github.repository == 'fs7809555-boop/rokada-chess'
+        run: |
+          set -euo pipefail
+          mkdir -p build/published
+          cd build/published
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.1.0/rokada-2.1.0.apk" -o rokada-2.1.0.apk
+          echo "aa29894c2cb62745fa7876a881cf6502aa5bc7740c006edcf78341980f591d49  rokada-2.1.0.apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose rokada-2.1.0.apk
+      - name: Keep the installable Android 2.1 release in Actions
+        if: github.repository == 'fs7809555-boop/rokada-chess'
+        uses: actions/upload-artifact@v6
+        with:
+          name: rokada-android-install-2.1.0
+          path: build/published/rokada-2.1.0.apk
+          if-no-files-found: error
       - name: Enable hardware acceleration on the disposable runner
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -65,8 +82,8 @@ jobs:
         if: always()
         run: |
           echo '### Рокада для Android' >> "$GITHUB_STEP_SUMMARY"
-          echo '[Установить подписанную версию из Releases](https://github.com/fs7809555-boop/rokada-chess/releases/latest)' >> "$GITHUB_STEP_SUMMARY"
-          echo 'В этой сборке rokada-android содержит APK до подписи. Готовый APK появляется после проверки обновления в Attach signed APK.' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Скачать подписанный APK 2.1](https://github.com/fs7809555-boop/rokada-chess/releases/download/v2.1.0/rokada-2.1.0.apk)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Для установки распакуйте архив rokada-android-install-2.1.0. В нём находится проверенный подписанный выпуск. Архив rokada-android содержит неподписанную сборку текущего кода для разработки.' >> "$GITHUB_STEP_SUMMARY"
       - name: Save Android test evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -76,3 +93,46 @@ jobs:
             build/smoke/
             test-results/
           if-no-files-found: ignore
+  web:
+    name: Test offline Safari and Chromium builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run pages
+      - name: Prepare WebKit and Chrome
+        run: |
+          npx playwright install --with-deps webkit
+          command -v google-chrome || npx playwright install --with-deps chromium
+      - name: Test installation, offline reload, coach, school and saved progress
+        run: |
+          set -euo pipefail
+          mkdir -p build/serve
+          ln -s "$PWD/web-dist" build/serve/rokada-chess
+          python3 -m http.server 4210 --bind 127.0.0.1 --directory build/serve >build/static.log 2>&1 &
+          webpid=$!
+          trap 'kill "$webpid" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:4210/rokada-chess/ -o /dev/null
+          node scripts/pages-check.mjs
+          ROKADA_BROWSER=webkit node scripts/pages-check.mjs
+      - name: Verify the public GitHub Pages installation
+        if: github.repository == 'fs7809555-boop/rokada-chess' && contains(github.event.head_commit.message, '[check-live]')
+        env:
+          ROKADA_PAGES: https://fs7809555-boop.github.io/rokada-chess/
+        run: |
+          node scripts/pages-check.mjs
+          ROKADA_BROWSER=webkit node scripts/pages-check.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rokada-offline-web
+          path: web-dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

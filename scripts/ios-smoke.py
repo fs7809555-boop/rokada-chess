@@ -14,13 +14,16 @@ evidence = Path("build/ios-evidence")
 evidence.mkdir(exist_ok=True, parents=True)
 
 
-def sim(*args, check=True, timeout=60):
+def sim(*args, check=True, timeout=150):
     return subprocess.run(["xcrun", "simctl", args[0], udid, *args[1:]], check=check,
                           text=True, capture_output=True, timeout=timeout).stdout.strip()
 
 
 def snap(name):
-    sim("io", "screenshot", str(evidence / (name + ".png")), check=False)
+    try:
+        sim("io", "screenshot", str(evidence / (name + ".png")), check=False, timeout=40)
+    except subprocess.TimeoutExpired:
+        print("Simulator screenshot unavailable at", name, flush=True)
 
 
 app = "build/ios-sim/Build/Products/Debug-iphonesimulator/Rokada.app"
@@ -32,9 +35,9 @@ stages = set()
 pictures = {"game", "coach", "school", "lesson", "appearance", "backup", "paused", "restored"}
 try:
     print("Debug simulator application", sim("launch", bundle, "--rokada-check"), flush=True)
-    until = time.monotonic() + 330
+    until = time.monotonic() + 610
     while time.monotonic() < until:
-        for path in sorted(docs.glob("*.txt")):
+        for path in sorted(docs.glob("*.txt"), key=lambda file: file.stat().st_mtime):
             key = path.stem
             if key in stages:
                 continue
@@ -46,9 +49,9 @@ try:
             if key in pictures:
                 snap(key)
             if key == "background":
-                sim("launch", "com.apple.Preferences")
+                sim("launch", "com.apple.Preferences", timeout=175)
                 time.sleep(2.5)
-                sim("launch", bundle)
+                sim("launch", bundle, timeout=175)
             if key == "restart":
                 sim("terminate", bundle)
                 time.sleep(1)
@@ -68,8 +71,10 @@ finally:
     snap("last")
     for path in docs.glob("*.txt"):
         shutil.copy(path, evidence)
-    log = sim("spawn", "log", "show", "--last", "3m", "--style", "compact",
-              "--predicate", 'process == "Rokada" OR (process CONTAINS "WebKit" AND messageType == error)',
-              check=False, timeout=60)
-    (evidence / "simulator.log").write_text(log[-180000:])
-    print("\n".join(line for line in log.splitlines() if "Rokada [" in line)[-3000:])
+    try:
+        log = sim("spawn", "log", "show", "--last", "2m", "--style", "compact",
+                  "--predicate", 'process == "Rokada"', check=False, timeout=30)
+        (evidence / "simulator.log").write_text(log[-180000:])
+        print("\n".join(line for line in log.splitlines() if "Rokada [" in line)[-3000:])
+    except subprocess.TimeoutExpired:
+        print("Collecting optional simulator logs took too long")

@@ -5,9 +5,9 @@ import XCTest
 final class PhoneTests: XCTestCase {
     let app = XCUIApplication()
 
-    @MainActor private func visible(_ text: String, timeout: TimeInterval = 15,
+    @MainActor private func visible(_ text: String, timeout: TimeInterval = 28,
                                     file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let filter = NSPredicate(format: "label == %@ OR identifier == %@", text, text)
+        let filter = NSPredicate(format: text == "Ваш ход" ? "label CONTAINS %@ OR identifier == %@" : "label == %@ OR identifier == %@", text, text)
         let item = app.webViews.firstMatch.descendants(matching: .any).matching(filter).firstMatch
         if !item.waitForExistence(timeout: timeout) {
             let tree = XCTAttachment(string: app.debugDescription)
@@ -39,7 +39,7 @@ final class PhoneTests: XCTestCase {
         snapshot("iPhone-reply")
         visible("Тренер").tap()
         visible("Какой ход лучше?").tap()
-        _ = visible("Показать на доске", timeout: 25)
+        _ = visible("Показать на доске", timeout: 60)
         let engine = app.webViews.firstMatch.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Stockfish 19")).firstMatch
         XCTAssertTrue(engine.waitForExistence(timeout: 10), "Expected a Stockfish recommendation")

@@ -33,8 +33,8 @@ jobs:
   ios:
     needs: bundle
     name: Build device and simulator apps, test offline on iPhone
-    runs-on: macos-26-intel
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 45
     env:
       DO_NOT_TRACK: 1
     steps:
@@ -57,6 +57,16 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Test game, local coach, lessons, backups, pause and restart
         run: bash scripts/ios.sh bundled
+      - name: Print simulator diagnostics on failure
+        if: failure()
+        run: |
+          for f in build/ios-evidence/*.log; do
+            echo "$(basename "$f")"
+            grep -Ei 'error:|failed|Missing element|Assertion|Test case|Rokada \[' "$f" | cut -c1-350 | tail -25 || true
+          done
+          if [[ -d build/ios-evidence/touch ]]; then
+            find build/ios-evidence/touch -name '*.txt' -exec grep -iE 'e2,|e4,|пешка|ход|игра|тренер|школа|задача|курс|дальше|Stockfish' {} \; | head -55 || true
+          fi
       - name: Keep build logs and screenshots
         if: always()
         uses: actions/upload-artifact@v6
