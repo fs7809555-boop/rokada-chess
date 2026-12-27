@@ -1,3 +1,4 @@
+import { Scene } from '../ui/Scene'
 import { useState } from 'react'
 import { ArrowRight, BookOpen, Check, ChevronRight, CircleCheck, Clock3, Crosshair, Flame, GraduationCap, ListRestart, Play, RotateCw, Target, Trophy } from 'lucide-react'
 import { duration, localDate } from '../core/chess'
@@ -18,6 +19,7 @@ export function Banner({section}:{section:Collection}) {
   const streak=dayRun(s)
   return <>
     <div className="school-hero">
+      <Scene/>
       <div className="academy-name"><GraduationCap size={29}/><h1>Школа</h1></div>
       <button className="goal" onClick={()=>setGoal(true)} aria-label="Цель на день">
         <span><Flame size={16} fill={today>=s.minutes?'currentColor':'none'}/>{today} / {s.minutes} мин<ChevronRight size={14}/></span>

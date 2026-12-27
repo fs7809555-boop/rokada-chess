@@ -10,7 +10,7 @@ const licenses = [
   'Задачи Lichess (снимок от 01.12.2026) и дебюты lichess-org/chess-openings · CC0 1.0\n' +
   'https://database.lichess.org/#puzzles\nhttps://github.com/lichess-org/chess-openings\nhttps://creativecommons.org/publicdomain/zero/1.0/'
 ]
-for (const pkg of ['stockfish', 'chess.js', 'react', 'react-dom', 'scheduler', 'lucide-react', 'zod', '@openuidev/lang-core', '@openuidev/react-lang', '@fontsource-variable/onest']) {
+for (const pkg of ['stockfish', 'chess.js', 'react', 'react-dom', 'scheduler', 'lucide-react', 'zod', '@openuidev/lang-core', '@openuidev/react-lang', '@fontsource-variable/onest', '@fontsource-variable/lora']) {
   const path = join('node_modules', pkg)
   const {version} = JSON.parse(await readFile(join(path, 'package.json'), 'utf8'))
   const name = pkg === 'stockfish' ? 'Copying.txt' : 'LICENSE'

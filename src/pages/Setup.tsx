@@ -1,5 +1,8 @@
-import { lazy, Suspense, useState } from 'react'
-import { Archive, Bot, Check, ChevronRight, Clock3, Dices, Play, Swords, Users, X } from 'lucide-react'
+import { lazy, Suspense, useContext, useEffect, useState } from 'react'
+import { Skin, palettes } from '../core/themes'
+import { automatic } from '../core/autoProfile'
+import { Appearance, AppearanceChip } from './Appearance'
+import { Archive, Palette, Bot, Check, ChevronRight, Clock3, Dices, Play, Swords, Users, X } from 'lucide-react'
 import { bots, controls } from '../core/chess'
 import { type GameOptions, type Match } from '../core/match'
 import { configure, options, themes } from '../core/storage'
@@ -54,6 +57,23 @@ export function Preferences({ close }: {close: () => void}) {
   const [portrait, setPortrait] = useState(prefs.portrait)
   const [credits, setCredits] = useState<string>()
   const [backup,setBackup]=useState(false)
+  const [design,setDesign]=useState(false)
+  const profile=automatic.use()
+  const palette=palettes[useContext(Skin)]
+  const selected=prefs.linkedBoard?palette.board:prefs.theme
+  useEffect(()=>{
+    function back(event:Event){
+      if(backup)setBackup(false)
+      else if(design)setDesign(false)
+      else if(credits)setCredits(undefined)
+      else if(editing)setEditing(false)
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('settings-back',back)
+    return ()=>window.removeEventListener('settings-back',back)
+  },[backup,design,credits,editing])
+  if(design)return <Appearance close={()=>setDesign(false)}/>
   if(backup)return <Suspense fallback={<Sheet title="Резервная копия" close={close}><p>Подготовка…</p></Sheet>}>
     <Backup close={()=>setBackup(false)}/>
   </Suspense>
@@ -73,9 +93,23 @@ export function Preferences({ close }: {close: () => void}) {
   return <Sheet title="Настройки" close={close}>
     <button className="profile-link" onClick={() => setEditing(true)}><Avatar id={prefs.portrait}/><span className="grow">
       <b>{prefs.name}</b><small>Изменить профиль</small></span><ChevronRight size={18}/></button>
-    <div className="section-title"><h3>Цвет доски</h3></div>
+    <div className="settings-links">
+      <button className="profile-link" aria-label="Оформление" onClick={()=>setDesign(true)}>
+        <Palette size={20} className="gold"/><b className="grow">Оформление</b><AppearanceChip/><ChevronRight size={17}/>
+      </button>
+      <button className="profile-link" aria-label="Резервная копия" onClick={()=>setBackup(true)}>
+        <Archive size={20} className="gold"/><b className="grow">Резервная копия</b>
+        {profile.enabled&&<em className={profile.error?'file-alert':'auto-on'}>{profile.error?'Проверить':'Авто'}</em>}
+        <ChevronRight size={17}/>
+      </button>
+    </div>
+    <div className="section-title"><h3>Цвет доски</h3>
+      <button className="match-skin" aria-pressed={prefs.linkedBoard} onClick={()=>{
+        configure({linkedBoard:!prefs.linkedBoard,theme:selected})
+      }}>{prefs.linkedBoard&&<Check size={14}/>}В тон теме</button>
+    </div>
     <div className="palettes">{themes.map((name,i) => <button key={name}
-      aria-pressed={prefs.theme === i} className={'theme-' + i} onClick={() => configure({theme:i})}><i/>{name}</button>)}</div>
+      aria-pressed={selected === i} className={'theme-' + i} onClick={() => configure({theme:i,linkedBoard:false})}><i/>{name}</button>)}</div>
     <div className="section-title"><h3>Темп бота</h3></div>
     <div className="segments bot-pace">{['Быстро','Обычно','Не спеша'].map((name,i)=>
       <button key={i} aria-pressed={i===prefs.pace} onClick={()=>configure({pace:i})}>{name}</button>)}</div>
@@ -84,13 +118,13 @@ export function Preferences({ close }: {close: () => void}) {
       <Toggle label="Звук ходов" value={prefs.sound} change={() => configure({ sound:!prefs.sound })}/>
       {window.RokadaNative && <Toggle label="Виброотклик" value={prefs.haptic} change={() => configure({haptic:!prefs.haptic})}/>}
       <Toggle label="Показывать доступные ходы" value={prefs.targets} change={() => configure({ targets:!prefs.targets })}/>
+      <Toggle label="Выделять последний ход" value={prefs.highlight} change={()=>configure({highlight:!prefs.highlight})}/>
       <Toggle label="Координаты доски" value={prefs.coords} change={() => configure({ coords:!prefs.coords })}/>
-      <Toggle label="Анимация фигур" value={prefs.animate} change={() => configure({ animate:!prefs.animate })}/>
+      <Toggle label="Анимация фигур" value={prefs.animate&&!prefs.quiet} note={prefs.quiet?'Движение отключено в оформлении':undefined}
+        change={()=>configure({animate:prefs.quiet||!prefs.animate,quiet:false})}/>
+      {window.RokadaNative&&<Toggle label="Не гасить экран" note="Во время партии и в школе" value={prefs.awake} change={()=>configure({awake:!prefs.awake})}/>}
       <Toggle label="Автоповорот вдвоём" value={prefs.rotate} change={() => configure({ rotate:!prefs.rotate })}/>
     </div>
-    <button className="profile-link backup-link" onClick={()=>setBackup(true)}>
-      <Archive size={20} className="gold"/><b className="grow">Резервная копия</b><ChevronRight size={18}/>
-    </button>
     <button className="licenses" onClick={() => void fetch('/licenses/third-party.txt').then(r=>r.text()).then(setCredits).catch(() => setCredits('Лицензии доступны в исходном коде.'))}>
       Рокада {__VERSION__} · Stockfish 19 · Лицензии <ChevronRight size={14}/></button>
   </Sheet>

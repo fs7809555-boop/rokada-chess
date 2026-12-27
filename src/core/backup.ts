@@ -1,17 +1,16 @@
 import { z } from 'zod/v4'
 import { Chess } from 'chess.js'
 import { bots, controls, position, resultFor, toMove } from './chess'
-import { session } from './match'
-import { options, read, storageKey, themes } from './storage'
-import { study } from '../school/progress'
+import { storageKey, themes } from './storage'
+import { palettes, pieceNames } from './themes'
+import { decodeCopy } from './portable'
+export { exportText, maxBytes } from './portable'
 import { lessonIndex } from '../school/curriculum'
 import { byId } from '../school/puzzles'
 import { lineFor } from '../school/books'
 import { scenarios } from '../school/scenarios'
 import { legalRoot } from '../school/analysis'
 
-// OpenUI documents, messages and disposable engine caches never cross devices.
-export const maxBytes=6*1024*1024
 const uint=z.int().nonnegative()
 const milliseconds=z.number().min(0).max(8640000000000000)
 const side=z.enum(['w','b'])
@@ -34,6 +33,10 @@ const career=z.object({
   local:uint,bestRun:uint,run:uint,total:milliseconds,daily:dates,
 })
 const optionsSchema=z.object({
+  skin:uint.max(palettes.length-1).default(0),systemPalette:z.boolean().default(false),
+  linkedBoard:z.boolean().default(false),pieces:uint.max(pieceNames.length-1).default(0),
+  largePrint:z.boolean().default(false),quiet:z.boolean().default(false),
+  awake:z.boolean().default(false),highlight:z.boolean().default(true),portraits:z.boolean().default(true),
   pace:uint.max(2),theme:uint.max(themes.length-1),sound:z.boolean(),haptic:z.boolean(),coords:z.boolean(),
   targets:z.boolean(),animate:z.boolean(),name:z.string().min(1).max(16),portrait:uint.max(7),rotate:z.boolean(),
 })
@@ -58,10 +61,6 @@ const schema=z.object({
   play:z.object({match,career}),options:optionsSchema,school:schoolSchema,spar,
 })
 export type Backup=z.infer<typeof schema>
-export function exportText(){
-  const data={app:'Rokada',format:1,created:Date.now(),play:session.state.get(),options:options.get(),school:study.get(),spar:read('spar',null)}
-  return JSON.stringify(data)
-}
 function check(valid:unknown):asserts valid{
   if(!valid)throw Error('Повреждённая копия')
 }
@@ -79,8 +78,7 @@ function hasExercise(key:string,s:Backup['school']){
 }
 
 export async function parseBackup(text:string):Promise<Backup>{
-  check(new Blob([text]).size<=maxBytes)
-  const data=schema.parse(JSON.parse(text))
+  const data=schema.parse(await decodeCopy(text))
   const {match,career}=data.play
   const b=new Chess()
   for(const t of match.turns)check(b.move(toMove(t.lan)).san===t.san)

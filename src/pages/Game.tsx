@@ -1,3 +1,4 @@
+import { Scene } from '../ui/Scene'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Color, type PieceSymbol } from 'chess.js'
 import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock3, Flag, History, Lightbulb, LoaderCircle, Pause, Play, RefreshCcw, Settings2, Swords, Timer, Trophy, Undo2, Volume2, VolumeX, X } from 'lucide-react'
@@ -42,7 +43,7 @@ function Seat({ color, match, opponent, taken, balance, setup, settings }: {
     active ? match.mode === 'local' ? 'Ходите' : 'Ваш ход' : colorName(color)
   return <div className={'seat' + (active && !match.paused ? ' active' : '')}>
     <button className="seat-profile" onClick={computer || match.mode === 'local' ? setup : settings}>
-      <span className="portrait"><Avatar id={computer ? match.level : match.mode === 'local' ? color === 'w' ? 6 : 4 : prefs.portrait} size={46}/>
+      <span className="portrait" data-initial={name.slice(0,1).toLocaleUpperCase('ru-RU')}><Avatar id={computer ? match.level : match.mode === 'local' ? color === 'w' ? 6 : 4 : prefs.portrait} size={46}/>
         <i className={'color-pin ' + color}/></span>
       <span className="seat-caption">
         <b>{name}{computer && <ChevronDown size={16} strokeWidth={2.5}/>}</b>
@@ -186,6 +187,7 @@ export function Game({ setup, settings, stats, review, coachArrow, clearArrow, h
   const showEnd = index === null && m.result && !hideResult && !hasDialog
   return <main className="game-screen">
     <header className="sky">
+      <Scene/>
       <div className="brand"><Mark/>Рокада</div>
       <div className="sky-actions">
         <IconButton label={prefs.sound ? 'Отключить звук' : 'Включить звук'} onClick={() => configure({ sound:!prefs.sound })}>

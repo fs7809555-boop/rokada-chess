@@ -8,8 +8,10 @@ import { Stats } from './pages/Stats'
 import { unlock } from './core/audio'
 import { session, type Completed } from './core/match'
 import { useStorageWarning } from './core/storage'
+import { startProfile, flushProfile } from './core/autoProfile'
 import { stack, pop, openFromTab } from './school/nav'
 import './style.css'
+import { Presentation } from './ui/Presentation'
 
 const Coach = lazy(() => import('./pages/Coach').then(m => ({ default:m.Coach })))
 const School = lazy(() => import('./school/School'))
@@ -29,6 +31,7 @@ function App() {
   const [clearChat, setClearChat] = useState(false)
   const resumeOnClose = useRef(false)
   const warn = useStorageWarning()
+  useEffect(startProfile,[])
   const [restored,setRestored] = useState(false)
   useEffect(()=>{
     try{
@@ -45,6 +48,7 @@ function App() {
       window.dispatchEvent(new Event('rokada-suspend'))
       resumeOnClose.current = false
       if (session.game.turns.length || session.game.side === 'b') session.pause()
+      flushProfile()
     }
     function invisible() { if (document.hidden) suspend() }
     document.addEventListener('visibilitychange', invisible)
@@ -75,7 +79,10 @@ function App() {
   }
   useEffect(() => {
     function back() {
-      if (dialog) close()
+      if (dialog) {
+        if(dialog==='settings'&&!window.dispatchEvent(new Event('settings-back',{cancelable:true})))return
+        close()
+      }
       else if (detail && tab === 'stats') setDetail(null)
       else if (clearChat) setClearChat(false)
       else if (tab === 'school') {
@@ -93,7 +100,7 @@ function App() {
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown',esc)
   })
-  return <div className="app">
+  return <Presentation tab={tab}>
     {restored && <div role="status" className="restore-toast">Данные восстановлены</div>}
     {warn && <div role="alert" className="warning">Мало места. Прогресс может не сохраниться.</div>}
     {tab === 'game' && <Game setup={() => open('new')} settings={() => open('settings')} hasDialog={!!dialog} stats={() => switchTo('stats')} review={()=>{
@@ -117,6 +124,6 @@ function App() {
       </button>)}</div></nav>
     {dialog === 'settings' && <Preferences close={close}/>}
     {dialog === 'new' && <Setup match={session.game} start={game => { setDialog(null); setArrow(''); session.start(game) }} close={close}/>}
-  </div>
+  </Presentation>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

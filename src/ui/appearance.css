@@ -1,0 +1,216 @@
+@font-face {
+  font-family:Lora;
+  font-weight:400 700;
+  font-style:normal;
+  font-display:swap;
+  src:url('@fontsource-variable/lora/files/lora-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family:Lora;
+  font-weight:400 700;
+  font-style:normal;
+  font-display:swap;
+  src:url('@fontsource-variable/lora/files/lora-latin-wght-normal.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+2000-206F;
+}
+.settings-links {margin-top:11px;background:var(--lift);border-radius:16px;padding:0 12px}
+.settings-links .profile-link {padding:14px 0;gap:10px;font-size:15px;border-radius:0;background:transparent}
+.settings-links .profile-link+.profile-link {border-top:1px solid var(--line)}
+.settings-links .profile-link>svg:last-child {color:var(--muted)}
+.appearance-chip,.match-skin,.auto-on,.settings-links em {display:flex;align-items:center;gap:5px;font-weight:600;font-size:12px;color:var(--muted);font-style:normal}
+.settings-links .auto-on{color:var(--mint)}
+.settings-links .file-alert{color:var(--danger)}
+.match-skin{background:var(--lift);min-height:32px;padding:0 11px;border-radius:15px}
+.match-skin[aria-pressed=true]{color:var(--gold);background:var(--tint)}
+.settings-links+.section-title{margin:14px 0 11px}
+.palettes{row-gap:12px}
+.palettes i{aspect-ratio:2}
+.palettes button{gap:4px}
+.setting small{display:block;font-size:12.5px;margin-top:3px;line-height:1.45}
+.appearance .families button{font-size:clamp(11px,3.3vw,14px);gap:0;min-height:40px;padding:0 3px}
+.appearance .families button:last-of-type{flex:1.26}
+.preview-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px;row-gap:15px;margin:18px 0 6px}
+.preview-choice {display:block;text-align:left;min-width:0}
+.skin-preview {display:flex;position:relative;isolation:isolate;flex-direction:column;background:var(--bg);border-radius:15px;overflow:hidden;padding-bottom:8px;outline:1px solid var(--line);box-shadow:0 3px 10px #0001}
+.preview-choice[aria-pressed=true] {color:var(--gold)}
+.preview-choice[aria-pressed=true] .skin-preview {box-shadow:0 0 0 2px var(--sheet-bg,#1b1b35),0 0 0 4px var(--choice-outline,#ffd08a)}
+.preview-banner {position:relative;display:flex;align-items:center;height:clamp(42px,11vw,59px);padding:0 8px;isolation:isolate}
+.preview-night{position:absolute;inset:0;background:linear-gradient(90deg,#131127ba,#1311270f),url('/art/dusk.png') 58% 49%/cover;z-index:-1}
+.mini-brand{display:flex;align-items:center;gap:3px;letter-spacing:-.4px;font-size:14px;font-weight:790;color:var(--text)}
+.mini-brand svg{width:17px}
+.mini-brand .mark path:first-child,.mini-brand .mark path:nth-child(2){fill:var(--gold)}
+.sample-0 .mini-brand {color:#fff;text-shadow:0 1px 5px #171126}
+.sample-0 .mini-brand .mark path:nth-child(2){fill:#ffce86}
+.sample-1 .mini-brand{font-family:Lora,serif;font-weight:700;letter-spacing:-.1px}
+.sample-1 .preview-banner{background:repeating-linear-gradient(45deg,transparent 0 10px,var(--line) 10px 11px),var(--accent-soft)}
+.sample-1 .mini-brand{background:var(--accent-soft);padding:2px 6px 2px 0}
+.sample-2 .mini-brand .mark{display:none}
+.sample-2 .mini-brand{font-weight:550;letter-spacing:.1px}
+.mini-board {display:grid;grid-template-columns:repeat(4,1fr);margin:7px 8px 0;overflow:hidden;border-radius:5px}
+.mini-board i{display:grid;place-items:center;aspect-ratio:1.25;background:var(--pale)}
+.mini-board i:nth-child(2),.mini-board i:nth-child(4),.mini-board i:nth-child(5),.mini-board i:nth-child(7){background:var(--deep)}
+.mini-board svg{height:auto;width:80%}
+.chosen-mark {position:absolute;top:7px;right:7px;color:var(--on-accent);background:var(--gold);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-shadow:0 1px 5px #08080b40}
+.preview-name{display:flex;align-items:center;gap:6px;margin:8px 4px 0;font-size:14px}
+.preview-name svg{color:var(--muted)}
+.preview-choice[aria-pressed=true] .preview-name svg{color:var(--gold)}
+.appearance>.section-title{margin:8px 0 10px}
+.piece-set-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.piece-set-options button{font-size:13px;color:var(--muted)}
+.piece-set-options button>span {display:flex;align-items:center;margin-bottom:6px;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,var(--deep) 50%,var(--pale) 50%)}
+.piece-set-options svg {width:50%;height:auto}
+.piece-set-options button[aria-pressed=true]{color:var(--gold)}
+.piece-set-options button[aria-pressed=true]>span {outline:2px solid var(--gold);outline-offset:2px}
+.appearance .button-pair button{font-size:14px;gap:6px}
+.appearance .button-pair svg {width:17px}
+@media (max-width:360px) {
+  .preview-grid{column-gap:11px;row-gap:10px}
+  .settings-links .profile-link{font-size:14px;gap:8px}
+  .appearance-chip svg{display:none}
+  .appearance .button-pair button{padding:0 5px;font-size:13px}
+  .preview-choice .mini-brand{font-size:13px}
+}
+
+/* App-wide tonal surfaces. The original midnight illustration keeps its v2 colours. */
+.recolor{--sheet-bg:var(--surface);--choice-outline:var(--gold)}
+.recolor p:not(.question),.recolor :is(.lesson-text,.chat-hint,.reply p,.exam-info,.thoughts p,.thoughts>div:first-child){color:var(--label)}
+.recolor :is(input,textarea)::placeholder{color:var(--muted)}
+.recolor button:focus-visible {outline-color:var(--gold)}
+.recolor nav{background:var(--bar);border-color:var(--line)}
+.recolor :is(nav button[aria-current]>span,.header-chip,.mini-tag,.current-book,.solve-record button[aria-pressed=true]){background:var(--tint)}
+.app.recolor .icon-btn,.app.recolor .soft-btn,.app.recolor .choices button,.recolor .tools .icon-btn{background:var(--lift);color:var(--text)}
+.recolor .tools .icon-btn:disabled{color:var(--muted)}
+.app.recolor .primary {background:var(--gold);color:var(--on-accent);box-shadow:0 2px 0 var(--accent-dark)}
+.recolor .sheet,.recolor .sheet .sheet-head {background:var(--surface);border-color:var(--line)}
+.recolor .scrim{background:#070e1c66}
+.recolor .bars i:not(.on),.recolor .toggle{background:var(--dim)}
+.recolor .toggle i {background:var(--surface)}
+.recolor .setting[aria-checked=true] .toggle{background:var(--gold)}
+.recolor .setting[aria-checked=true] .toggle i{background:var(--on-accent)}
+.app.recolor :is(.icon-btn.lit,.choices button[aria-pressed=true],.segments button[aria-pressed=true],.chips button[aria-pressed=true],.book-strip button[aria-pressed=true],.watch-controls>.icon-btn:first-child) {
+  color:var(--gold);background:var(--tint);box-shadow:inset 0 0 0 1px var(--stroke-accent);border-color:transparent
+}
+.recolor :is(.bot-bio,.field input,.segments,.book-strip,.exchange-text,.variation){background:var(--inset)}
+.recolor .bot-bio{border:1px solid var(--line)}
+.recolor .game-screen,.app.recolor .school {background:var(--bg)}
+.recolor .game-lane .color-pin {box-shadow:0 0 0 2px var(--bg)}
+.recolor .time:not(.active){border-color:var(--line);background:var(--surface);color:var(--muted)}
+.recolor .time.active:not(.low){color:var(--on-accent);background:var(--gold);border:1px solid var(--gold);box-shadow:none}
+.recolor .time.low{background:var(--negative);color:var(--danger);border-color:var(--danger)}
+.recolor .notation {background:var(--surface);border-color:var(--line)}
+.recolor .movelist button,.recolor .pgn-list button{color:var(--text)}
+.recolor .movelist button.now,.recolor .pgn-list button.now{color:var(--gold);background:var(--tint)}
+.recolor .board-overlay {background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);opacity:.975}
+.recolor .pause-foot button{color:var(--danger)}
+.recolor .promote {color:white}
+.recolor .captured .black-piece{--face:var(--muted);--outline:var(--text);--stroke:var(--bg);--shade:var(--label)}
+.recolor .restore-toast{color:var(--mint);background:var(--positive);border-color:var(--mint)}
+.app[data-mode=light] .board-wrap{box-shadow:0 1px 0 var(--line),0 7px 18px #3d2c1514}
+.recolor .results-panel {background:linear-gradient(150deg,var(--accent-soft),var(--surface) 65%)}
+.recolor .donut>div {background:var(--surface)}
+.recolor .donut.empty {background:repeating-conic-gradient(var(--dim) 0deg 5deg,var(--lift) 5deg 7deg)}
+.recolor .bars-week i{background:var(--line)}
+.recolor .bars-week i.filled{background:var(--lav)}
+.recolor .bars-week>div:last-child i.filled{background:var(--gold)}
+.recolor .coach :is(.starters,.quick-prompts) button{background:var(--lift);border-color:var(--line);color:var(--text)}
+.recolor .coach .question{background:var(--gold);color:var(--on-accent)}
+.recolor .coach .reply h3{color:var(--gold)}
+.recolor .composer{background:var(--surface);border-color:var(--dim)}
+.recolor .composer:focus-within{border-color:var(--gold)}
+.recolor .sheet .reply{background:var(--lift)}
+
+/* Training and analysis, including lazily loaded lesson and engine panels. */
+.app.recolor .study-meter{background:var(--line)}
+.app.recolor .study-meter i{background:var(--gold)}
+.app.recolor .school-tabs.segments{background:var(--surface);border-color:var(--line);box-shadow:0 3px 8px #11101e0b}
+.app.recolor :is(.course-top,.course-top.daily,.unit-overview,.mode-box,.results-panel){background:linear-gradient(120deg,var(--surface),var(--accent-soft));border-color:var(--line)}
+.app.recolor .course-top:before{display:none}
+.app.recolor .course-top small{color:var(--lav)}
+.app.recolor .course-top p,.app.recolor .book-jumps small,.app.recolor .mini-info,.app.recolor .edge-list button small,.app.recolor .pv-line{color:var(--muted)}
+.app.recolor :is(.due-link,.notice-box,.book-jumps button,.resume-card){background:var(--tint2);color:var(--text);border-color:var(--line)}
+.app.recolor :is(.due-link b,.exam-link b,.guide-diagram small,.pv-line b){color:var(--text)}
+.app.recolor .due-link strong{color:var(--lav);background:var(--surface)}
+.app.recolor .exam-link,.app.recolor .book-jumps button+button,.app.recolor .filter-cta{background:var(--surface);border-color:var(--line)}
+.app.recolor :is(.task-line,.vision-track>div.now,.pv-line[aria-pressed=true]){color:var(--gold);background:var(--tint);border-color:var(--line)}
+.app.recolor :is(.task-line.solved,.notice-box.success,.lesson-num.done,.speed-lead.right){color:var(--mint);background:var(--positive);border-color:var(--line)}
+.app.recolor .notice-box.success small{color:var(--mint)}
+.app.recolor .notice-box.tip{color:var(--gold);background:var(--tint)}
+.app.recolor :is(.notice-box.wrong,.speed-lead.missed,.answer-options .no){color:var(--danger);background:var(--negative)}
+.app.recolor :is(.round-time .low,.score-run span:last-child,.school .blunder){color:var(--danger)}
+.app.recolor :is(.answer-options button:not(.no),.solve-record button:not([aria-pressed=true]),.find-box,.chips button:not([aria-pressed=true]),.themes-found button,.thoughts .steps button) {background:var(--lift);border-color:var(--line);color:var(--label)}
+.app.recolor .themes-found button{color:var(--mint)}
+.app.recolor .thoughts .steps button[aria-pressed=true]{background:var(--tint2);color:var(--lav);box-shadow:inset 0 0 0 1px var(--lav)}
+.app.recolor .school .mistake{color:var(--caution)}
+.app.recolor .school .inaccurate{color:var(--gold)}
+.app.recolor .school .good,.app.recolor .audit-box>div>small{color:var(--lav)}
+.app.recolor .exam-info{border-color:var(--line)}
+.app .emblem.badge{display:grid;place-items:center;background:var(--tint);color:var(--gold);box-shadow:inset 0 0 0 1px var(--line);border-radius:16px}
+.app .course-top .emblem.badge{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform:translateY(-50%)}
+.app .scene {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.app :is(.sky,.school-hero,.coach-intro){position:relative;isolation:isolate}
+.app[data-family=landscape].recolor :is(.sky,.school-hero,.coach-intro) {background:#171736;color:#fff;overflow:hidden}
+.app[data-family=landscape].recolor .school-hero .academy-name svg,
+.app[data-family=landscape].recolor .goal svg,
+.app[data-family=landscape].recolor .school-hero .icon-btn {color:#ffe2ae}
+.app[data-family=landscape].recolor .goal .study-meter{background:#ffffff33}
+.app[data-family=landscape].recolor .goal .study-meter i{background:#ffe2ae}
+.app[data-family=landscape].recolor :is(.sky,.school-hero) .icon-btn{background:#0d102c88;color:#fff;box-shadow:none;border:1px solid #fff3}
+.app[data-family=landscape].recolor .coach-intro small{color:white}
+.app[data-family=landscape].recolor :is(.coach-intro h2,.academy-name h1){text-shadow:0 1px 5px #131127b3}
+.app[data-family=landscape].recolor .sky:after{height:24px;bottom:0;background:linear-gradient(transparent,var(--bg));z-index:-1;pointer-events:none}
+.app[data-family=landscape][data-mode=light] .sky:after{display:none}
+@media (orientation:portrait){
+  .app[data-family=landscape][data-mode=light] .sky{border-radius:0 0 23px 23px}
+}
+
+/* Type, spacing and the game header also change between design families. */
+.app:not([data-family=landscape]) .brand{color:var(--text);text-shadow:none}
+.app:not([data-family=landscape]) .brand .mark {filter:none}
+.app:not([data-family=landscape]) .brand .mark path:first-child,
+.app:not([data-family=landscape]) .brand .mark path:nth-child(2){fill:var(--gold)}
+.app:not([data-family=landscape]) .brand .mark path:nth-child(3){fill:var(--stroke-accent)}
+.app:not([data-family=landscape]) .brand .mark path:last-child{fill:var(--on-accent)}
+.app:not([data-family=landscape]) .sky {background:none;align-items:center;padding-top:0}
+.app:not([data-family=landscape]) .sky:after{display:none}
+.app:not([data-family=landscape]) .sky .icon-btn,.app:not([data-family=landscape]) .school-hero .icon-btn{
+  background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:none
+}
+.app:not([data-family=landscape]) .school-hero{height:auto;min-height:110px;padding:17px var(--pad) 24px;gap:12px;background:none}
+.app:not([data-family=landscape]) .goal {color:var(--text);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);padding:7px 10px 8px}
+.app:not([data-family=landscape]) .coach-intro {background:linear-gradient(120deg,var(--surface),var(--accent-soft))}
+.app:not([data-family=landscape]) .coach-intro small{color:var(--muted)}
+.app[data-family=classic] :is(h1,h2,.brand,.seat-caption b,.reply h3,.chapter-tile b){font-family:Lora,serif;font-weight:680;letter-spacing:-.3px}
+.app[data-family=classic] .sky,.app[data-family=classic] .school-hero{background:
+  linear-gradient(90deg,var(--bg) 3%,transparent 45%,var(--bg) 97%),
+  repeating-linear-gradient(45deg,transparent 0 15px,var(--line) 15px 16px),
+  repeating-linear-gradient(-45deg,transparent 0 15px,var(--line) 15px 16px)}
+.app[data-family=classic] .sky:before{display:block;position:absolute;left:var(--side);right:var(--side);bottom:0;content:'';border-block:1px solid var(--stroke-accent);height:3px}
+.app[data-family=classic] .brand {font-size:clamp(23px,6.6vw,32px);font-style:normal}
+.app[data-family=classic] :is(.tools button,.primary,.soft-btn,.panel,.time,.board-wrap,.chapter-tile,.study-list,.study-row .badge,.unit-overview,.course-top,.coach-intro,.reply,.notice-box,.goal,.emblem,.mode-box,.question,.notation,.starter,.composer){border-radius:9px}
+.app[data-family=classic] .emblem.badge{border-radius:50%;box-shadow:inset 0 0 0 1px var(--stroke-accent),inset 0 0 0 4px var(--surface)}
+.app[data-family=classic] .board-wrap{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--stroke-accent),0 6px 12px #08080b15}
+.app[data-family=classic] .board-overlay{border-radius:6px}
+.app[data-family=classic] .portrait .avatar{border-radius:50%;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--stroke-accent)}
+.app[data-family=minimal] .brand{font-weight:620;letter-spacing:-1px}
+.app[data-family=minimal] .brand .mark{display:none}
+.app[data-family=minimal] :is(.tools .primary,.tools .icon-btn,.primary,.soft-btn,.icon-btn,.panel,.time,.board-wrap,.chapter-tile,.study-list,.unit-overview,.course-top,.coach-intro,.reply,.notice-box,.goal,.emblem,.mode-box,.question,.notation,.starter,.composer,.profile-link,.settings-links,.book-jumps button){border-radius:10px;box-shadow:none}
+.app[data-family=minimal] :is(.board-wrap,.board-overlay){border-radius:5px}
+.app[data-family=minimal] :is(.sky .icon-btn,.tools .icon-btn){background:transparent;border:1px solid var(--line)}
+.app[data-family=minimal] .portrait .avatar {visibility:hidden}
+.app[data-family=minimal] .portrait:before {content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:50%;font-weight:650;font-size:16px}
+.app[data-family=minimal] :is(.chapter-tile,.study-list,.course-top,.panel,.mode-box,.reply,.coach-intro,.results-panel,.book-jumps button){background:var(--surface);border:1px solid var(--line)}
+.app[data-family=minimal] nav button[aria-current] span{background:none}
+.app[data-family=minimal] nav button[aria-current]{box-shadow:inset 0 2px var(--gold)}
+.app[data-family=minimal] .emblem.badge {background:none;box-shadow:none;color:var(--text)}
+.app[data-family=minimal] .coach-intro .avatar{display:none}
+.app.no-portraits .seat .portrait .avatar,.app.no-portraits .seat .portrait:before{display:none}
+.app.no-portraits .portrait .color-pin {display:block;position:static;width:17px;height:17px;box-shadow:0 0 0 1px var(--muted)}
+.app.large-print :is(.lesson-text,.reply p,.chat-hint,.thoughts p,.notice-box,.exam-info,.guide-diagram small){font-size:18px;line-height:1.55}
+.app.large-print :is(.task-line,.answer-options button,.study-row b,.reply .variation){font-size:16px;line-height:1.5}
+.app.no-motion *,.app.no-motion *::before,.app.no-motion *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media (max-height:540px) and (orientation:landscape) {
+  .app[data-family=classic] .brand{font-size:20px}
+  .app:not([data-family=landscape]) .sky{padding:9px}
+  .app[data-family=classic] .sky:before{display:none}
+}

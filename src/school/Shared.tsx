@@ -1,9 +1,16 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { Skin } from '../core/themes'
+import { Grid2X2, ChessPawn, Shield, Crown, ChessKnight, BookOpen, Target, ChessRook, Swords, Route, Eye, GraduationCap, Clock, Flag, Music, Trophy } from 'lucide-react'
 import { ArrowLeft, ChevronRight, CircleCheck, Star } from 'lucide-react'
 import { IconButton } from '../ui/Common'
 import { pop } from './nav'
 
 export function Badge({at,size=50}:{at:number,size?:number}) {
+  const skin=useContext(Skin)
+  if(skin>=4){
+    const Glyph=[Grid2X2,ChessPawn,Shield,Crown,ChessKnight,BookOpen,Target,ChessRook,Swords,Route,Eye,GraduationCap,Clock,Flag,Music,Trophy][at]||BookOpen
+    return <i className="badge emblem" aria-hidden style={{width:size,height:size}}><Glyph strokeWidth={1.7} size={Math.round(size*.55)}/></i>
+  }
   return <i className="badge" aria-hidden style={{width:size,height:size,backgroundPosition:
     (at%4*100/3)+'% '+(Math.floor(at/4)*100/3)+'%'}}/>
 }

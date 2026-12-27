@@ -3,6 +3,9 @@ from pathlib import Path
 from subprocess import check_output as run, CalledProcessError
 from xml.etree import ElementTree
 import json
+import gzip
+import base64
+import os
 import re
 import sys
 import time
@@ -62,10 +65,26 @@ def board():
 def open_backup():
     tap('Настройки', exact=True)
     find('Темп бота')
-    # Scroll to the bottom of the settings sheet even on a compact phone.
-    adb('shell', 'input', 'swipe', '547', '1750', '548', '600', '500')
     tap('Резервная копия', exact=True)
+    find('Сжимать файл')
     find('Сохранить в файл')
+
+
+def from_copy(filename):
+    payload = adb('exec-out', 'cat', '/sdcard/Download/' + filename)
+    envelope = json.loads(payload)
+    assert envelope['app'] == 'Rokada' and envelope['format'] == 2
+    assert envelope['codec'] == 'gzip+base64'
+    data = json.loads(gzip.decompress(base64.b64decode(envelope['data'])))
+    print('Compact snapshot', len(payload), 'bytes', flush=True)
+    return data
+
+
+def close_settings():
+    # Back goes from a nested preference to the main settings, then to the board.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    find('Темп бота')
+    tap('Закрыть', exact=True)
 
 
 def backup_flow():
@@ -79,12 +98,12 @@ def backup_flow():
     snap('9-backup')
     names = adb('shell', 'ls', '/sdcard/Download/').decode('utf-8').splitlines()
     filename = next(n for n in names if re.fullmatch(r'rokada-\d{4}-\d{2}-\d{2}\.json', n))
-    data = json.loads(adb('exec-out', 'cat', '/sdcard/Download/' + filename))
+    data = from_copy(filename)
     assert data['app'] == 'Rokada' and 'coach' not in data
     assert data['school']['marks']['l:e4']['clean'] == 1
     # Prove this is a real restore by changing a preference after export.
     assert data['options']['sound'] is True
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    close_settings()
     tap('Отключить звук', exact=True)
     find('Включить звук', exact=True)
     open_backup()
@@ -102,6 +121,69 @@ def backup_flow():
     find('Светлый угол')
     snap('12-restored')
     print("Android document picker backup and restore verified")
+
+
+def profile_flow(apk):
+    """The uninstall test is restricted to this project's throwaway GitHub emulator."""
+    if (os.getenv('GITHUB_ACTIONS') != 'true' or apk != 'build/test.apk' or
+            adb('shell', 'getprop', 'ro.kernel.qemu').strip() != b'1' or
+            not adb('get-serialno').strip().startswith(b'emulator-')):
+        raise RuntimeError('Expected a disposable GitHub emulator for the reinstall check')
+    tap('Игра', exact=True)
+    tap('Настройки', exact=True)
+    tap('Оформление', exact=True)
+    find('Пейзажи')
+    snap('13-appearance')
+    tap('Классика', exact=True)
+    tap('Орех', exact=True)
+    tap('Турнир', exact=True)
+    snap('14-classic')
+    close_settings()
+    snap('15-walnut')
+    open_backup()
+    tap('Включить автокопию', exact=True)
+    tap('Save', exact=True)
+    find('Автокопия включена')
+    snap('16-auto')
+    filename = 'rokada-profile.json'
+    first = from_copy(filename)
+    assert first['options']['skin'] == 4 and first['options']['pieces'] == 1
+    assert first['options']['sound'] is True
+    assert first['school']['marks']['l:e4']['clean'] == 1
+    close_settings()
+    tap('Отключить звук', exact=True)
+    find('Включить звук', exact=True)
+    adb('shell','input','keyevent','KEYCODE_HOME')
+    deadline = time.monotonic() + 16
+    while time.monotonic() < deadline:
+        try:
+            last = from_copy(filename)
+            if last['options']['sound'] is False:
+                break
+        except (json.JSONDecodeError, CalledProcessError):
+            pass
+        time.sleep(1)
+    else:
+        raise RuntimeError('The linked file did not refresh')
+    assert last['created'] > first['created']
+    print("Automatic document refresh verified", flush=True)
+    # No -k. Demonstrate that only the exported document survives the clean reinstall.
+    assert b'Success' in adb('uninstall', APP, timeout=90)
+    assert last == from_copy(filename)
+    launch(apk)
+    find('Отключить звук', exact=True)
+    open_backup()
+    find('Включить автокопию')
+    tap('Выбрать копию')
+    tap(filename, exact=True)
+    find('Заменить прогресс?')
+    tap('Заменить', exact=True)
+    find('Включить звук', exact=True)
+    snap('17-after-reinstall')
+    tap('Школа', exact=True)
+    find('Светлый угол')
+    snap('18-school-recovered')
+    print("Autocopy survived uninstall. Restored a preference, appearance and lesson in a clean install", flush=True)
 
 
 try:
@@ -160,6 +242,8 @@ try:
     print("School, board interaction, progress and opening guide verified")
     if not upgrade:
         backup_flow()
+        if os.getenv('ROKADA_TEST_REINSTALL') == 'true':
+            profile_flow(sys.argv[-1])
 finally:
     snap("last")
     (OUT / "android.log").write_bytes(adb("logcat", "-d", "-t", "1000"))

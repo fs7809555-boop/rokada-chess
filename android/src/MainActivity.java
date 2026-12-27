@@ -28,11 +28,13 @@ public final class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
     private WebView web;
     private BackupFiles files;
+    private ProfileFile profile;
+    private FrameLayout root;
 
     @Override @SuppressLint("SetJavaScriptEnabled")
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(0xff101028);
         web = new WebView(this);
         web.setBackgroundColor(0xff101028);
@@ -62,6 +64,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Device(), "RokadaNative");
         files = new BackupFiles(this, web);
         web.addJavascriptInterface(files, "RokadaFiles");
+        profile = new ProfileFile(this, web);
+        web.addJavascriptInterface(profile, "RokadaProfile");
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
@@ -129,6 +133,38 @@ public final class MainActivity extends Activity {
                 if (!isFinishing() && !isDestroyed()) web.loadUrl(HOME);
             });
         }
+        @JavascriptInterface public void keepAwake(boolean active) {
+            runOnUiThread(() -> web.setKeepScreenOn(active));
+        }
+        @JavascriptInterface public boolean night() {
+            return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        }
+        @JavascriptInterface public void bars(String value, boolean light) {
+            if (value == null || !value.matches("#[0-9a-fA-F]{6}")) return;
+            final int color = android.graphics.Color.parseColor(value);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                root.setBackgroundColor(color);
+                web.setBackgroundColor(color);
+                if (Build.VERSION.SDK_INT < 35) {
+                    getWindow().setStatusBarColor(color);
+                    getWindow().setNavigationBarColor(color);
+                }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController controller = getWindow().getInsetsController();
+                    int flags = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    if (controller != null) controller.setSystemBarsAppearance(light ? flags : 0, flags);
+                } else {
+                    android.view.View decor = getWindow().getDecorView();
+                    int flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    int current = decor.getSystemUiVisibility();
+                    decor.setSystemUiVisibility(light ? current | flags : current & ~flags);
+                }
+            });
+        }
         @JavascriptInterface public void pulse() {
             runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP));
         }
@@ -137,9 +173,15 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('rokada-system-theme'))", null);
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         files.handle(requestCode, resultCode, data);
+        profile.handle(requestCode, resultCode, data);
     }
     @Override public void onBackPressed() {
         web.evaluateJavascript("if (window.rokadaBack) window.rokadaBack(); else RokadaNative.close()", null);
@@ -155,6 +197,8 @@ public final class MainActivity extends Activity {
         if (web != null) web.onResume();
     }
     @Override protected void onDestroy() {
+        profile.close();
+        web.removeJavascriptInterface("RokadaProfile");
         web.removeJavascriptInterface("RokadaFiles");
         web.removeJavascriptInterface("RokadaNative");
         web.destroy();

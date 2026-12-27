@@ -181,3 +181,16 @@ nav button[aria-current]>span {background:#ffc36f19;}
 .backup-summary strong{margin-bottom:14px;overflow-wrap:anywhere}
 .backup-summary div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin-top:6px}
 .backup-summary div small{margin:0;font-size:14px}
+.copy-intro,.copy-intro span,.backup-auto h3 {display:flex;align-items:center;gap:8px}
+.copy-intro {justify-content:space-between;font-size:15px;font-weight:670}
+.copy-intro svg,.copy-intro strong,.backup-auto h3 svg {color:var(--gold)}
+.copy-intro strong {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.backup .copy-intro+small {margin:8px 0}
+.backup .setting{margin-bottom:5px}
+.backup-auto {background:var(--lift);border-radius:16px;padding:15px;border:1px solid var(--line);margin:18px 0 14px}
+.backup-auto h3{margin-bottom:9px}
+.backup-auto .button-pair,.backup-auto .soft-btn.full{margin-top:13px;font-size:14px}
+.backup-auto strong{font-size:14px;overflow-wrap:anywhere}
+.backup-auto small{margin-top:5px}
+.backup-auto small.file-alert{color:var(--danger,#ffa5ab);margin-top:12px}
+.backup-auto .button-pair button{padding:0 6px;font-size:13px;gap:4px}

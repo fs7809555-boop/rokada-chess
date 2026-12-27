@@ -1,3 +1,4 @@
+import { Scene } from '../ui/Scene'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUp, LoaderCircle, Trash2 } from 'lucide-react'
 import { Renderer } from '@openuidev/react-lang'
@@ -58,6 +59,7 @@ export function Coach({ showMove, learn, clear, setClear }: { learn:(s:Screen)=>
     <PageHeader title="Тренер" end={!!thread.length && <IconButton label="Очистить диалог" disabled={!!pending} onClick={() => setClear(true)}><Trash2 size={19}/></IconButton>}/>
     <div className="chat-pane" ref={pane}>
       <div className="coach-intro">
+      <Scene/>
         <Avatar id={7} size={62}/><div><h2>Мастер Лев</h2><small><i className="live-dot"/>Локальный тренер</small></div>
       </div>
       <p className="chat-hint">Разберём вашу позицию? Могу проверить угрозы, подсказать ход или подобрать урок по вашему вопросу.</p>

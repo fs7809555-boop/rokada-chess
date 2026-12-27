@@ -12,15 +12,16 @@ jobs:
     timeout-minutes: 18
     env:
       DO_NOT_TRACK: 1
+      ROKADA_TEST_REINSTALL: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -33,7 +34,7 @@ jobs:
         run: |
           command -v google-chrome || npx playwright install --with-deps chromium
           npm run test:ui
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rokada-android
           path: build/rokada-unsigned.apk
@@ -50,7 +51,7 @@ jobs:
           keytool -genkeypair -storetype PKCS12 -alias rokada -keyalg RSA -keysize 2048 -validity 2 -keystore "$ROKADA_KEYSTORE" -storepass:env ROKADA_PASSWORD -dname "CN=CI test only"
           bash scripts/sign.sh
           mv build/rokada-[0-9]*.apk build/test.apk
-      - name: Run the APK, coach, school and document backup on Android 15
+      - name: Test school, coach, backup and clean reinstall on Android 15
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         with:
           api-level: 35
@@ -68,7 +69,7 @@ jobs:
           echo 'В этой сборке rokada-android содержит APK до подписи. Готовый APK появляется после проверки обновления в Attach signed APK.' >> "$GITHUB_STEP_SUMMARY"
       - name: Save Android test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: emulator
           path: |

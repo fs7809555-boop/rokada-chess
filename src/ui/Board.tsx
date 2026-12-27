@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { coordinate, indexOf, names, toMove } from '../core/chess'
 import { options } from '../core/storage'
+import { Skin, palettes } from '../core/themes'
 import { Piece } from './Piece'
 import './board.css'
 
@@ -44,7 +45,9 @@ function squareLabel(square: Square, piece?: { type: PieceSymbol, color: Color }
 
 export function Board({ fen, last, flipped = false, onMove, arrow, disabled, focusSquares, onSquare, allow, onSelection, coordinates, hints, blank, onInvalid }: BoardProps) {
   const prefs = options.use()
-  const { theme, animate } = prefs
+  const skin=useContext(Skin)
+  const theme=prefs.linkedBoard?palettes[skin].board:prefs.theme
+  const animate=prefs.animate&&!prefs.quiet
   const targets = hints ?? prefs.targets, coords = coordinates ?? prefs.coords
   const board = useRef<HTMLDivElement>(null)
   const pos = useMemo(() => new Chess(fen), [fen])
@@ -131,7 +134,7 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
         const playAnim = hasMoved && animate
         const style = playAnim ? { '--dx': (start[0] - end[0]) * 100 + '%', '--dy': (start[1] - end[1]) * 100 + '%' } as CSSProperties : undefined
         return <button type="button" className={['sq', (i % 8 + Math.floor(i / 8)) % 2 ? 'dark' : 'light',
-          isSelected && 'selected', (hasMoved || fromLast) && 'recent', sq === checkAt && 'check',
+          isSelected && 'selected', prefs.highlight && (hasMoved || fromLast) && 'recent', sq === checkAt && 'check',
           focusSquares?.includes(sq) && 'highlight'].filter(Boolean).join(' ')}
           key={sq} data-sq={sq} aria-label={squareLabel(sq, piece)} aria-pressed={isSelected}
           tabIndex={isLive ? 0 : -1} aria-disabled={!isLive} onClick={e => { if (!e.detail) activate(sq) }}>

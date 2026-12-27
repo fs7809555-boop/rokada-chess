@@ -42,3 +42,21 @@ test('Import rolls back earlier writes if storage runs out, leaves unrelated dat
   assert.equal(files.get('rokada.coach'),'private')
   assert.equal(files.get('other'),'untouched')
 })
+
+import { compressCopy, decodeCopy, maxBytes } from '../src/core/portable'
+
+test('A compact profile preserves the exact state and imports Android gzip; compressed limits apply after unpacking',async()=>{
+  const text=exportText()
+  const tiny=await compressCopy(text)
+  assert.ok(tiny.length<text.length)
+  assert.deepEqual(await parseBackup(tiny),await parseBackup(text))
+  const { gzipSync }=await import('node:zlib')
+  const android=(value:string)=>JSON.stringify({app:'Rokada',format:2,codec:'gzip+base64',data:gzipSync(value).toString('base64')})
+  assert.deepEqual(await parseBackup(android(text)),await parseBackup(text))
+  await assert.rejects(decodeCopy(android(' '.repeat(maxBytes+1)+'{}')))
+  await assert.rejects(parseBackup(android(tiny)))
+  const bad=JSON.parse(tiny)
+  bad.data=bad.data.slice(0,-12)
+  await assert.rejects(parseBackup(JSON.stringify(bad)))
+  console.log('Initial snapshot',new Blob([text]).size,'bytes, compact',tiny.length,'bytes')
+})
