@@ -105,7 +105,7 @@ def backup_flow():
 
 
 try:
-    upgrade = len(sys.argv) == 3
+    upgrade = len(sys.argv) >= 3
     if upgrade:
         launch(sys.argv[1])
         tap("Отключить звук")
@@ -118,7 +118,7 @@ try:
         snap("0-before-upgrade")
         adb("shell", "input", "keyevent", "KEYCODE_HOME")
         time.sleep(2)
-    launch(sys.argv[-1] if len(sys.argv) > 1 else None)
+    launch(sys.argv[2] if upgrade else sys.argv[-1] if len(sys.argv) > 1 else None)
     if upgrade:
         find("Продолжить игру")
         find("Включить звук")
@@ -158,7 +158,33 @@ try:
     find("Все продолжения")
     snap("8-gambit")
     print("School, board interaction, progress and opening guide verified")
-    if not upgrade:
+    if len(sys.argv) == 4:
+        # The previous release now has a game in progress and a completed lesson.
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        time.sleep(2)
+        launch(sys.argv[3])
+        find("Продолжить игру")
+        find("Включить звук")
+        snap("9-upgraded-to-21")
+        tap("Продолжить игру", exact=True)
+        find("Ваш ход")
+        find("e4, Пешка, белые")
+        assert previous == board(), "Board changed during the 2.1 upgrade"
+        tap("Школа", exact=True)
+        find("Светлый угол")
+        snap("10-preserved-school")
+        tap("Тренер", exact=True)
+        tap("Какой ход лучше")
+        find("Показать на доске")
+        find("Stockfish 19")
+        snap("11-coach-21")
+        tap("Игра", exact=True)
+        tap("Настройки", exact=True)
+        tap("Оформление", exact=True)
+        find("Минимализм")
+        snap("12-themes-21")
+        print("Signed upgrades 1.0 > 2.0 > 2.1 preserved 32 pieces, sound, pause and school")
+    elif not upgrade:
         backup_flow()
 finally:
     snap("last")
