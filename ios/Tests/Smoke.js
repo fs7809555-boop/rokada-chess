@@ -73,6 +73,7 @@
     sq('e4').click()
     await wait(()=>document.body.innerText.includes('Верно!'),'урок')
     await step('lesson')
+    await tap('Назад')
     await tap('Игра')
     await tap('Настройки')
     await tap('Оформление')

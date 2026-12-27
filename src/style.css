@@ -216,3 +216,45 @@ nav button[aria-current]>span {background:#ffc36f19;}
 body{touch-action:manipulation;-webkit-user-select:none}
 input,textarea,pre,.reply{-webkit-user-select:text}
 .board{-webkit-touch-callout:none}
+/* Compact landscape keeps the playable board tall, even under Safari's bars. */
+@media(max-height:450px) and (orientation:landscape) and (min-width:420px) {
+  .app .game-screen {
+    --room:calc(100vw - var(--left) - var(--right));
+    --area:min(calc(var(--room)*.55),calc(var(--height) - var(--nav) - 16px),calc(var(--room) - 211px));
+    --hud:32px;
+    grid-template-columns:var(--area) minmax(0,min(calc(var(--room) - var(--area) - 32px),340px));
+    column-gap:clamp(10px,2.4vw,16px);
+    grid-template-rows:minmax(0,1fr) clamp(44px,14vh,58px) 36px 36px auto minmax(0,1fr);
+  }
+  .app .game-lane{display:contents}
+  .app .game-stage{grid-column:1;grid-row:1/7;align-self:center}
+  .app .game-lane>.seat{grid-column:2;align-self:end}
+  .app .game-lane>.seat:first-child{grid-row:3}
+  .app .game-lane>.seat:last-child{grid-row:4}
+  .app .game-lane .seat-caption b{max-width:90px}
+  .app .game-lane .seat-profile{gap:7px}
+  .app .game-lane .time{height:26px}
+  .app .game-screen .sky{grid-row:2;min-height:0;padding:5px 9px;align-items:center}
+  .app .game-screen .brand{font-size:17px}
+  .app .game-screen .sky-actions{gap:4px}
+  .app .game-actions{grid-row:5;padding-top:5px;gap:6px}
+  .app .game-actions .notation{min-height:32px}
+  .app .game-actions .tools{gap:6px}
+  .app .game-actions .tools button{min-height:36px}
+}
+@media(max-height:309px) and (orientation:landscape) and (min-width:420px){
+  .app .game-actions .before-move{font-size:11px!important}
+  .app .game-screen{grid-template-rows:minmax(0,1fr) 40px 32px 32px auto minmax(0,1fr)}
+}
+@media(min-height:381px) and (max-height:450px) and (orientation:landscape) and (min-width:650px){
+  .app .game-screen{--hud:40px;grid-template-rows:minmax(0,1fr) clamp(55px,17vh,84px) 44px 44px auto minmax(0,1fr);column-gap:20px}
+  .app .game-lane .seat-profile{gap:9px}
+  .app .game-lane .time{height:30px;font-size:16px;min-width:78px}
+  .app .game-lane .seat-caption b{font-size:15px;max-width:135px}
+  .app .game-lane .seat-caption small{font-size:11px}
+  .app .game-screen .brand{font-size:21px}
+  .app .game-screen .sky{padding:9px 13px}
+  .app .game-screen .sky-actions{gap:8px}
+  .app .game-actions{padding-top:7px;gap:8px}
+  .app .game-actions .tools button{min-height:41px}
+}

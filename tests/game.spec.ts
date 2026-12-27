@@ -109,3 +109,33 @@ test('Drag keeps one lifted piece in hand, cancellation and drop never repeat th
   await expect(sq(page,'c3').locator('.travel')).toHaveCount(0)
   await expect(page.locator('.movelist button')).toHaveCount(1)
 })
+
+test('The board clears the notch, home indicator and navigation on compact and tablet layouts',async({page})=>{
+  await page.goto('/')
+  await page.locator('.board').waitFor()
+  for (const [width,height,top,bottom,side] of [
+    [393,852,59,34,0],[852,393,0,21,59],[320,568,20,0,0],[568,320,0,0,0],
+    [375,667,20,0,0],[667,375,0,0,0],[430,932,59,34,0],[932,430,0,21,59],
+    [768,1024,24,20,0],[1024,768,24,20,0],[375,540,0,0,0],[812,310,0,0,44],
+  ]){
+    await page.setViewportSize({width,height})
+    const result=await page.evaluate(async({top,bottom,side})=>{
+      const root=document.documentElement
+      for(const [key,value] of Object.entries({top,bottom,left:side,right:side})){
+        root.style.setProperty('--'+key,value+'px')
+      }
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      const nav=document.querySelector('nav')!.getBoundingClientRect()
+      const board=document.querySelector('.board')!.getBoundingClientRect()
+      const visible=Array.from(document.querySelectorAll('.game-screen button, .board, nav')).every(el=>{
+        const r=el.getBoundingClientRect()
+        const floor=el.tagName==='NAV'?innerHeight-bottom:nav.top
+        return !r.width || (r.left>=side-1 && r.right<=innerWidth-side+1 && r.top>=top-1 && r.bottom<=floor+1)
+      })
+      const target=document.elementFromPoint(board.left+board.width*4.5/8,board.top+board.height*6.5/8)
+      return {usable:board.width>=224 && Math.abs(board.width-board.height)<1,visible,
+        touched:target?.closest('.sq')?.getAttribute('data-sq')}
+    },{top,bottom,side})
+    expect(result,width+'×'+height).toEqual({usable:true,visible:true,touched:'e2'})
+  }
+})

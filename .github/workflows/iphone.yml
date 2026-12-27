@@ -9,7 +9,7 @@ permissions:
 jobs:
   ios:
     name: Build device and simulator apps, test offline on iPhone
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     env:
       DO_NOT_TRACK: 1
