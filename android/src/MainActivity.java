@@ -26,6 +26,7 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
+    private BackupFiles files;
 
     @Override @SuppressLint("SetJavaScriptEnabled")
     public void onCreate(Bundle state) {
@@ -58,6 +59,8 @@ public final class MainActivity extends Activity {
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new LocalAssets(getAssets()));
         web.addJavascriptInterface(new Device(), "RokadaNative");
+        files = new BackupFiles(this, web);
+        web.addJavascriptInterface(files, "RokadaFiles");
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
@@ -126,6 +129,10 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        files.handle(requestCode, resultCode, data);
+    }
     @Override public void onBackPressed() {
         web.evaluateJavascript("if (window.rokadaBack) window.rokadaBack(); else RokadaNative.close()", null);
     }
@@ -140,6 +147,7 @@ public final class MainActivity extends Activity {
         if (web != null) web.onResume();
     }
     @Override protected void onDestroy() {
+        web.removeJavascriptInterface("RokadaFiles");
         web.removeJavascriptInterface("RokadaNative");
         web.destroy();
         super.onDestroy();

@@ -42,3 +42,9 @@
 .replay .full { margin-top:14px; }
 .replay textarea { width:100%; min-height:100px; user-select:text; }
 @media(max-width:350px) { .legend{font-size:12px} .kpis small { font-size:10px; } }
+
+.replay-extra {margin-top:12px}
+.replay .replay-extra .soft-btn,.replay .replay-extra .primary {min-height:44px;font-size:14px;padding:0 6px}
+.school-stat{width:100%;display:block}
+.school-stat .kpis{margin-top:12px;padding-top:12px}
+.school-stat .heading {margin:0}

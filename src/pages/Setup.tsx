@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Bot, Check, ChevronRight, Clock3, Dices, Play, Swords, Users, X } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Archive, Bot, Check, ChevronRight, Clock3, Dices, Play, Swords, Users, X } from 'lucide-react'
 import { bots, controls } from '../core/chess'
 import { type GameOptions, type Match } from '../core/match'
 import { configure, options, themes } from '../core/storage'
@@ -45,14 +45,22 @@ export function Setup({ match, close, start }: { match: Match, close: () => void
   </Sheet>
 }
 
+const Backup=lazy(()=>import('./Backup'))
+
 export function Preferences({ close }: {close: () => void}) {
   const prefs = options.use()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(prefs.name === 'Вы' ? '' : prefs.name)
   const [portrait, setPortrait] = useState(prefs.portrait)
   const [credits, setCredits] = useState<string>()
+  const [backup,setBackup]=useState(false)
+  if(backup)return <Suspense fallback={<Sheet title="Резервная копия" close={close}><p>Подготовка…</p></Sheet>}>
+    <Backup close={()=>setBackup(false)}/>
+  </Suspense>
   if (credits) return <Sheet title="Лицензии" close={() => setCredits(undefined)}>
     <p>Исходный код и сборка</p><pre className="wrap">https://github.com/fs7809555-boop/rokada-chess</pre>
+    <p>Задачи и справочник дебютов · Lichess, CC0</p>
+    <pre className="wrap">https://database.lichess.org/#puzzles{'\n'}https://github.com/lichess-org/chess-openings</pre>
     <p>Движок Stockfish.js 19 Lite</p><pre className="wrap">https://github.com/nmrugg/stockfish.js/tree/v19.0.2</pre>
     <pre className="wrap">{credits}</pre>
   </Sheet>
@@ -68,6 +76,10 @@ export function Preferences({ close }: {close: () => void}) {
     <div className="section-title"><h3>Цвет доски</h3></div>
     <div className="palettes">{themes.map((name,i) => <button key={name}
       aria-pressed={prefs.theme === i} className={'theme-' + i} onClick={() => configure({theme:i})}><i/>{name}</button>)}</div>
+    <div className="section-title"><h3>Темп бота</h3></div>
+    <div className="segments bot-pace">{['Быстро','Обычно','Не спеша'].map((name,i)=>
+      <button key={i} aria-pressed={i===prefs.pace} onClick={()=>configure({pace:i})}>{name}</button>)}</div>
+    <small className="pace-note">При 10 минутах на партию бот обычно отвечает за {['0,6–1,1','1,3–2,3','2–3,7'][prefs.pace]} с. В цейтноте он ускоряется.</small>
     <div className="settings-list">
       <Toggle label="Звук ходов" value={prefs.sound} change={() => configure({ sound:!prefs.sound })}/>
       {window.RokadaNative && <Toggle label="Виброотклик" value={prefs.haptic} change={() => configure({haptic:!prefs.haptic})}/>}
@@ -76,6 +88,9 @@ export function Preferences({ close }: {close: () => void}) {
       <Toggle label="Анимация фигур" value={prefs.animate} change={() => configure({ animate:!prefs.animate })}/>
       <Toggle label="Автоповорот вдвоём" value={prefs.rotate} change={() => configure({ rotate:!prefs.rotate })}/>
     </div>
+    <button className="profile-link backup-link" onClick={()=>setBackup(true)}>
+      <Archive size={20} className="gold"/><b className="grow">Резервная копия</b><ChevronRight size={18}/>
+    </button>
     <button className="licenses" onClick={() => void fetch('/licenses/third-party.txt').then(r=>r.text()).then(setCredits).catch(() => setCredits('Лицензии доступны в исходном коде.'))}>
       Рокада {__VERSION__} · Stockfish 19 · Лицензии <ChevronRight size={14}/></button>
   </Sheet>

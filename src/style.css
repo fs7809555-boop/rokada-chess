@@ -171,3 +171,12 @@ nav button[aria-current]>span {background:#ffc36f19;}
   nav button {flex-direction:row;gap:7px;}
   nav button>span {width:42px;}
 }
+
+.backup-link{margin:12px 0 7px;font-size:15px}
+.backup small{display:block;color:var(--muted);font-size:13px;line-height:1.55;margin-top:12px}
+.backup>.soft-btn,.backup-status{margin:12px 0}
+.backup-status,.backup-summary strong{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:14px;line-height:1.5}
+.backup-summary{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--lift);margin:0 0 20px}
+.backup-summary strong{margin-bottom:14px;overflow-wrap:anywhere}
+.backup-summary div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin-top:6px}
+.backup-summary div small{margin:0;font-size:14px}

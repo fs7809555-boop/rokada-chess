@@ -10,6 +10,7 @@ export type Search = {
   time?: number
   depth?: number
   variations?: number
+  maxWait?: number
   signal?: AbortSignal
 }
 export type Analysis = { best: string, lines: Line[], engine: 'Stockfish' | 'Резерв' }
@@ -51,7 +52,7 @@ function fallback(fen: string, level: number): Analysis {
 }
 
 // Keep one worker per request. A cancelled search cannot supply a move to a new board.
-export function search({ fen, history, bot, time, depth, variations = 1, signal }: Search): Promise<Analysis> {
+export function search({ fen, history, bot, time, depth, variations = 1, maxWait, signal }: Search): Promise<Analysis> {
   const opponent = bots[bot ?? 5]
   const ms = time ?? (bot === undefined ? 850 : opponent.think)
   const maxDepth = depth ?? (bot === undefined ? 16 : opponent.depth)
@@ -59,7 +60,7 @@ export function search({ fen, history, bot, time, depth, variations = 1, signal 
     let worker: Worker | undefined
     let done = false
     const lines: Line[] = []
-    const timeout = setTimeout(fail, ms + 4800)
+    const timeout = setTimeout(fail, Math.min(ms + 4800, maxWait ?? Infinity))
     function dispose() {
       done = true
       clearTimeout(timeout)
@@ -110,9 +111,47 @@ export function search({ fen, history, bot, time, depth, variations = 1, signal 
   })
 }
 
-export async function chooseBotMove(fen: string, history: string[], bot: number, signal: AbortSignal) {
-  const opponent = bots[bot]
-  // Weaker opponents sometimes use a one-ply heuristic with deliberate noise.
-  if (Math.random() < opponent.slip) return simpleChoice(fen, bot)
-  return (await search({ fen, history, bot, signal })).best
+export type BotClock = { minutes:number, left:number, spent?:number, pace:number }
+export function replyTime(clock:BotClock, bot:number, ply:number, replies:number, check:boolean, rand=Math.random) {
+  const mins=clock.minutes
+  const factor=!mins?1:mins<=1 ? .37:mins<=3 ? .63:mins<=5 ? .8:mins<=10?1:1.13
+  const pace=[.48,1,1.58][clock.pace] || 1
+  const base=(1290+bot*38+rand()*890)
+  const position=replies===1 ? .64:check?1.13:ply===0 ? .85:ply<5 ? .96:replies>38?1.12:1
+  // The target includes engine work and time already used before a pause.
+  const goal=Math.max(180,base*pace*factor*position-(clock.spent||0))
+  const emergency=mins ? Math.max(0,clock.left*.08) : Infinity
+  return Math.round(Math.min(goal,emergency))
+}
+export function delayReply(ms:number,signal:AbortSignal){
+  return new Promise<void>((resolve,reject)=>{
+    const cancel=()=>{
+      clearTimeout(timer)
+      reject(new DOMException('Партия приостановлена','AbortError'))
+    }
+    const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel); resolve()},ms)
+    if(signal.aborted)cancel()
+    else signal.addEventListener('abort',cancel,{once:true})
+  })
+}
+export async function chooseBotMove(fen:string,history:string[],bot:number,signal:AbortSignal,
+  clock:BotClock={minutes:0,left:0,pace:1}) {
+  if(signal.aborted)throw new DOMException('Партия приостановлена','AbortError')
+  const board=new Chess(fen)
+  const legal=board.moves({verbose:true})
+  if(!legal.length)return ''
+  const wait=replyTime(clock,bot,history.length || board.moveNumber()*2-2,legal.length,board.isCheck())
+  const delay=delayReply(wait,signal)
+  const opponent=bots[bot]
+  const maxWait=clock.minutes?Math.max(0,Math.floor(clock.left*.16)):undefined
+  const ms=Math.min(opponent.think,maxWait===undefined ? Infinity : Math.max(20,Math.floor(maxWait*.55)),
+    clock.minutes===1?490:clock.minutes===3?890:Infinity)
+  const calculate=async()=>{
+    if(legal.length===1)return legal[0].lan
+    if(clock.minutes && clock.left<350)return legal[0].lan
+    if((clock.minutes && clock.left<1700)|| Math.random()<opponent.slip)return simpleChoice(fen,bot)
+    return (await search({ fen, history, bot, signal, time:ms, maxWait })).best
+  }
+  const [best]=await Promise.all([calculate(),delay])
+  return best
 }

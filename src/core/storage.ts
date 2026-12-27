@@ -49,7 +49,7 @@ export function cell<T>(initial: T) {
 }
 export const themes = ['Закат', 'Лес', 'Сумерки', 'Океан']
 export const defaults = {
-  theme: 0, sound: true, haptic: true, coords: true, targets: true, animate: true,
+  pace: 1, theme: 0, sound: true, haptic: true, coords: true, targets: true, animate: true,
   name: 'Вы', portrait: 6, rotate: false,
 }
 export type Settings = typeof defaults

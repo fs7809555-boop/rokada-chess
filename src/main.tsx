@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BotMessageSquare, ChartNoAxesColumn, ChessKnight, LoaderCircle } from 'lucide-react'
+import { BotMessageSquare, ChartNoAxesColumn, ChessKnight, GraduationCap, LoaderCircle } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Game } from './pages/Game'
 import { Setup, Preferences } from './pages/Setup'
@@ -8,11 +8,14 @@ import { Stats } from './pages/Stats'
 import { unlock } from './core/audio'
 import { session, type Completed } from './core/match'
 import { useStorageWarning } from './core/storage'
+import { stack, pop, openFromTab } from './school/nav'
 import './style.css'
 
 const Coach = lazy(() => import('./pages/Coach').then(m => ({ default:m.Coach })))
+const School = lazy(() => import('./school/School'))
 const tabs = [
   { id:'game', title:'Игра', icon:ChessKnight },
+  { id:'school', title:'Школа', icon:GraduationCap },
   { id:'coach', title:'Тренер', icon:BotMessageSquare },
   { id:'stats', title:'Статистика', icon:ChartNoAxesColumn },
 ] as const
@@ -29,6 +32,7 @@ function App() {
   useEffect(() => {
     const timer = setInterval(() => session.tick(), 200)
     function suspend() {
+      window.dispatchEvent(new Event('rokada-suspend'))
       resumeOnClose.current = false
       if (session.game.turns.length || session.game.side === 'b') session.pause()
     }
@@ -62,8 +66,13 @@ function App() {
   useEffect(() => {
     function back() {
       if (dialog) close()
-      else if (detail) setDetail(null)
+      else if (detail && tab === 'stats') setDetail(null)
       else if (clearChat) setClearChat(false)
+      else if (tab === 'school') {
+        if (!window.dispatchEvent(new Event('school-back',{cancelable:true}))) return
+        if (stack.get().length>1) pop()
+        else switchTo('game')
+      }
       else if (tab !== 'game') switchTo('game')
       else if (!session.game.result && session.game.turns.length && !session.game.paused) session.pause()
       else if (window.RokadaNative) window.RokadaNative.close()
@@ -76,14 +85,21 @@ function App() {
   })
   return <div className="app">
     {warn && <div role="alert" className="warning">Мало места. Прогресс может не сохраниться.</div>}
-    {tab === 'game' && <Game setup={() => open('new')} settings={() => open('settings')} hasDialog={!!dialog} stats={() => switchTo('stats')}
+    {tab === 'game' && <Game setup={() => open('new')} settings={() => open('settings')} hasDialog={!!dialog} stats={() => switchTo('stats')} review={()=>{
+        const recent=session.state.get().career.history.find(g=>g.id===session.game.id)
+        setDetail(recent??null)
+        switchTo('stats')
+      }}
       coachArrow={arrow} clearArrow={() => setArrow('')}/>}
+    {tab === 'school' && <Suspense fallback={<div className="loading"><LoaderCircle className="spin"/></div>}><School/></Suspense>}
     {tab === 'coach' && <Suspense fallback={<div className="loading"><LoaderCircle className="spin"/></div>}>
-      <Coach clear={clearChat} setClear={setClearChat} showMove={s => {
+      <Coach learn={screen=>{openFromTab(screen,()=>setTab('coach')); switchTo('school')}} clear={clearChat} setClear={setClearChat} showMove={s => {
         session.set({ hints:session.game.hints+1 }); session.resume(); setArrow(s); setTab('game')
       }}/>
     </Suspense>}
-    {tab === 'stats' && <Stats detail={detail} open={setDetail}/>}
+    {tab === 'stats' && <Stats detail={detail} open={setDetail} learn={screen=>{
+      openFromTab(screen,()=>setTab('stats'));switchTo('school')
+    }}/>}
     <nav aria-label="Разделы"><div>{tabs.map(({id,title,icon:Icon}) =>
       <button key={id} onClick={() => switchTo(id)} aria-current={tab === id ? 'page' : undefined}>
         <span><Icon size={24} strokeWidth={tab === id ? 2.4:2}/></span>{title}

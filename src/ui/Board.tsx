@@ -15,6 +15,10 @@ type BoardProps = {
   focusSquares?: string[]
   onSquare?: (sq: Square) => void
   allow?: Color
+  coordinates?: boolean
+  hints?: boolean
+  blank?: boolean
+  onInvalid?: (from: Square, to: Square) => void
   onSelection?: (selected: Square | null) => void
 }
 type Selection = { fen: string, square: Square }
@@ -38,8 +42,10 @@ function squareLabel(square: Square, piece?: { type: PieceSymbol, color: Color }
   return square + (piece ? ', ' + names[piece.type] + (piece.color === 'w' ? ', белые' : ', чёрные') : '')
 }
 
-export function Board({ fen, last, flipped = false, onMove, arrow, disabled, focusSquares, onSquare, allow, onSelection }: BoardProps) {
-  const { theme, targets, coords, animate } = options.use()
+export function Board({ fen, last, flipped = false, onMove, arrow, disabled, focusSquares, onSquare, allow, onSelection, coordinates, hints, blank, onInvalid }: BoardProps) {
+  const prefs = options.use()
+  const { theme, animate } = prefs
+  const targets = hints ?? prefs.targets, coords = coordinates ?? prefs.coords
   const board = useRef<HTMLDivElement>(null)
   const pos = useMemo(() => new Chess(fen), [fen])
   const [sel, setSel] = useState<Selection | null>(null)
@@ -71,7 +77,7 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
     if (selected && valid) {
       if (valid.promotion) setPromote({ square: selected, to: square, fen })
       else onMove?.(valid.lan)
-    }
+    } else if (selected) onInvalid?.(selected,square)
     choose(null)
   }
   function getSquare(e: PointerEvent) {
@@ -118,7 +124,7 @@ export function Board({ fen, last, flipped = false, onMove, arrow, disabled, foc
       onPointerDown={down} onPointerMove={moving} onPointerCancel={cancel} onPointerUp={up}
       role="group" aria-label="Шахматная доска">
       {Array.from({ length: 64 }, (_, i) => {
-        const sq = coordinate(i, flipped), piece = pos.get(sq), dest = relevant.find(m => m.to === sq)
+        const sq = coordinate(i, flipped), piece = blank ? undefined : pos.get(sq), dest = relevant.find(m => m.to === sq)
         const isSelected = selected === sq
         const hasMoved = move?.to === sq
         const fromLast = move?.from === sq

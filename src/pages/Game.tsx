@@ -11,7 +11,7 @@ import { Avatar, IconButton } from '../ui/Common'
 import { Mark, Piece } from '../ui/Piece'
 import { Notice, PauseOverlay } from './Setup'
 
-type Actions = { setup: () => void, settings: () => void, stats: () => void, coachArrow?: string, clearArrow: () => void, hasDialog: boolean }
+type Actions = { setup: () => void, settings: () => void, stats: () => void, review: () => void, coachArrow?: string, clearArrow: () => void, hasDialog: boolean }
 function Clock({ match, color, active }: { match: Match, color: Color, active: boolean }) {
   const [, tick] = useState(0)
   useEffect(() => {
@@ -38,7 +38,7 @@ function Seat({ color, match, opponent, taken, balance, setup, settings }: {
   const status = match.result ? !match.result.winner ? 'Ничья' : match.result.winner === color ? 'Победа' : 'Поражение' :
     match.paused ? 'Пауза' :
     active && session.board.isCheck() ? 'Шах!' :
-    computer ? active ? 'Думает…' : bot.level :
+    computer ? active ? 'Думает' : bot.level :
     active ? match.mode === 'local' ? 'Ходите' : 'Ваш ход' : colorName(color)
   return <div className={'seat' + (active && !match.paused ? ' active' : '')}>
     <button className="seat-profile" onClick={computer || match.mode === 'local' ? setup : settings}>
@@ -46,7 +46,8 @@ function Seat({ color, match, opponent, taken, balance, setup, settings }: {
         <i className={'color-pin ' + color}/></span>
       <span className="seat-caption">
         <b>{name}{computer && <ChevronDown size={16} strokeWidth={2.5}/>}</b>
-        <small aria-live="polite">{!computer && active && !match.paused && <i className="live-dot"/>}{status}</small>
+        <small aria-live="polite">{!computer && active && !match.paused && <i className="live-dot"/>}{status}
+          {computer && active && !match.paused && <span className="thinking-beads" aria-hidden><i/><i/><i/></span>}</small>
       </span>
     </button>
     <div className="captured">{taken.map((type,i) => <Piece key={i} type={type} color={other(color)}/>)}
@@ -102,7 +103,7 @@ function Result({ match, again, study, hide }: {match: Match, again: () => void,
   </div>
 }
 
-export function Game({ setup, settings, stats, coachArrow, clearArrow, hasDialog }: Actions) {
+export function Game({ setup, settings, stats, review, coachArrow, clearArrow, hasDialog }: Actions) {
   const prefs = options.use()
   const { match: m } = session.state.use()
   const [hint, setHint] = useState('')
@@ -135,13 +136,13 @@ export function Game({ setup, settings, stats, coachArrow, clearArrow, hasDialog
   useEffect(() => {
     if (!botTurn || m.paused || hasDialog || m.result) return
     const abort = new AbortController()
-    const wait = new Promise(resolve => setTimeout(resolve, 570 + Math.random() * 315))
-    void Promise.all([chooseBotMove(fen, history, m.level, abort.signal), wait])
-      .then(([best]) => {
+    const clock = { minutes:controls[m.clock].min, left:session.clocks()[pos.turn()], spent:m.thinking, pace:prefs.pace }
+    void chooseBotMove(fen,history,m.level,abort.signal,clock)
+      .then(best => {
         if (!abort.signal.aborted && session.game.id === m.id && session.board.fen() === fen && best) move(best, true)
       }).catch(() => { if (!abort.signal.aborted) setMessage('Не получилось рассчитать ход. Поставьте партию на паузу и продолжите.') })
     return () => abort.abort()
-  }, [m.id, m.level, m.paused, m.result, fen, history, botTurn, hasDialog])
+  }, [m.id, m.level, m.paused, m.result, fen, history, botTurn, hasDialog, prefs.pace])
   useEffect(() => {
     setHint(''); setLoading(false); setMessage('')
     return () => hintJob.current?.abort()
@@ -199,7 +200,7 @@ export function Game({ setup, settings, stats, coachArrow, clearArrow, hasDialog
           arrow={!historic && !paused && !m.result ? hint || coachArrow : undefined} disabled={!!historic || botTurn || !!m.result || m.paused}/>
         {paused && !hasDialog && <PauseOverlay onResume={() => session.resume()} onEnd={draw => session.finish(draw)}
           newGame={setup} isLocal={m.mode === 'local'} started={!!m.turns.length}/>}
-        {showEnd && <Result match={m} again={() => session.start(m)} hide={() => setHideResult(true)} study={() => {setHideResult(true); select(history.length)}}/>}
+        {showEnd && <Result match={m} again={() => session.start(m)} hide={() => setHideResult(true)} study={review}/>}
         {message && !paused && !hasDialog && <Notice text={message} close={() => setMessage('')}/>}
       </div>
       {seat(bottom)}

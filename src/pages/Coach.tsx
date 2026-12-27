@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUp, LoaderCircle, Trash2 } from 'lucide-react'
 import { Renderer } from '@openuidev/react-lang'
 import { Avatar, IconButton, PageHeader, Sheet } from '../ui/Common'
-import { ShowContext, library } from '../ui/coachLibrary'
+import type { Screen } from '../school/nav'
+import { linkTarget } from '../school/coachTopics'
+import { LearnContext, ShowContext, library } from '../ui/coachLibrary'
 import { answer, type ThreadItem } from '../core/coach'
 import { session } from '../core/match'
 import { read, write } from '../core/storage'
 import './coach.css'
 
-const starters = ['Какой ход лучше?', 'Что под боем?', 'Какой план?', 'Как сделать рокировку?', 'Как ходит конь?', 'Что такое гамбит?']
+const starters = ['Какой ход лучше?', 'Что под боем?', 'Какой план?', 'Как сделать рокировку?', 'Как ходит конь?', 'Как играть королевский гамбит?', 'Как считать варианты?', 'Что такое вилка?']
 type Draft = { question:string, program:string }
-export function Coach({ showMove, clear, setClear }: { showMove:(s:string)=>void, clear:boolean, setClear:(a:boolean)=>void }) {
+export function Coach({ showMove, learn, clear, setClear }: { learn:(s:Screen)=>void, showMove:(s:string)=>void, clear:boolean, setClear:(a:boolean)=>void }) {
   const [thread, setThread] = useState<ThreadItem[]>(() => read('coach', []))
   const [pending, setPending] = useState<Draft | null>(null)
   const [text, setText] = useState('')
@@ -48,16 +50,21 @@ export function Coach({ showMove, clear, setClear }: { showMove:(s:string)=>void
     }
   }
   function submit(e: FormEvent) { e.preventDefault(); void send(text) }
+  function openLesson(key:string) {
+    const target=linkTarget(key)
+    if(target)learn(target)
+  }
   return <main className="coach">
     <PageHeader title="Тренер" end={!!thread.length && <IconButton label="Очистить диалог" disabled={!!pending} onClick={() => setClear(true)}><Trash2 size={19}/></IconButton>}/>
     <div className="chat-pane" ref={pane}>
       <div className="coach-intro">
         <Avatar id={7} size={62}/><div><h2>Мастер Лев</h2><small><i className="live-dot"/>Локальный тренер</small></div>
       </div>
-      <p className="chat-hint">Разберём вашу позицию? Я могу найти сильный ход, проверить угрозы и объяснить правила.</p>
+      <p className="chat-hint">Разберём вашу позицию? Могу проверить угрозы, подсказать ход или подобрать урок по вашему вопросу.</p>
       {!thread.length && !pending && <div className="starters">
         {starters.map(s=><button key={s} onClick={() => void send(s)}>{s}</button>)}
       </div>}
+      <LearnContext.Provider value={pending?null:openLesson}>
       {thread.map(t => <div key={t.key} className="exchange">
         <p className="question">{t.question}</p>
         <ShowContext.Provider value={t.fen === fen && !session.game.result ? showMove : null}>
@@ -65,6 +72,7 @@ export function Coach({ showMove, clear, setClear }: { showMove:(s:string)=>void
             onError={errors => { if (errors.length) console.warn('OpenUI',errors) }}/>
         </ShowContext.Provider>
       </div>)}
+      </LearnContext.Provider>
       {pending && <div className="exchange" aria-busy>
         <p className="question">{pending.question}</p>
         {pending.program ? <ShowContext.Provider value={showMove}>

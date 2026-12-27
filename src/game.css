@@ -126,3 +126,11 @@
   .board-overlay .button-pair,.board-overlay.result .button-pair {margin:0;}
   .pause-foot button {padding:4px;}
 }
+
+.thinking-beads{display:inline-flex;align-items:center;margin-left:4px;gap:3px;vertical-align:middle}
+.thinking-beads i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor;animation:bead 1.05s ease-in-out infinite}
+.thinking-beads i:nth-child(2){animation-delay:.15s}
+.thinking-beads i:nth-child(3){animation-delay:.3s}
+@keyframes bead{0%,55%,100%{opacity:.42;transform:translateY(1px)}28%{opacity:1;transform:translateY(-2px)}}
+.pace-note{display:block;font-size:12px;line-height:1.5;margin:9px 2px 0}
+.bot-pace.segments button{font-size:13px}

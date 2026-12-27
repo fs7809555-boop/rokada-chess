@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react'
-import { Award, CalendarDays, Check, Clock3, Copy, Flame, History, RefreshCcw, Share2, Swords, Trophy } from 'lucide-react'
-import { bots, colorName, controls, duration, formatDate, localDate, position, scoreText } from '../core/chess'
+import { Award, ChartLine, GraduationCap, ScanSearch, CalendarDays, Check, Clock3, Copy, Flame, History, RefreshCcw, Share2, Swords, Trophy } from 'lucide-react'
+import { bots, initial, colorName, controls, duration, formatDate, localDate, position, scoreText } from '../core/chess'
 import { pgn, session, sums, type Completed } from '../core/match'
 import { Avatar, IconButton, PageHeader, Row, Sheet } from '../ui/Common'
 import { Board } from '../ui/Board'
 import { ReplayButtons } from './Game'
+import { study, totalPassed } from '../school/progress'
+import type { Screen } from '../school/nav'
 import './stats.css'
+type Learn = (screen:Screen)=>void
 
 function verdict(g:Completed) {
   return !g.result.winner ? 'Ничья' : g.mode === 'local' ? colorName(g.result.winner) + ' победили' : g.result.winner === g.side ? 'Победа' : 'Поражение'
 }
-function Replay({ game, close }: { game: Completed, close: () => void }) {
+function Replay({ game, close, learn }: { game: Completed, close: () => void, learn:Learn }) {
   const [i, go] = useState(game.moves.length)
   const [flip, setFlip] = useState(game.side === 'b')
   const [copied, setCopied] = useState(false)
@@ -30,6 +33,12 @@ function Replay({ game, close }: { game: Completed, close: () => void }) {
     </div><IconButton label="Повернуть доску" onClick={() => setFlip(!flip)}><RefreshCcw size={19}/></IconButton></div>
     <Board fen={fen} last={game.moves[i-1]} flipped={flip}/>
     <ReplayButtons index={i} max={game.moves.length} go={go}/>
+    <div className="button-pair replay-extra">
+      <button className="soft-btn" onClick={()=>learn({kind:'lab',seed:{start:initial,moves:game.moves,index:i,side:game.side,title:'Позиция из партии'}})}><ScanSearch size={19}/>Позиция</button>
+      <button className="primary" disabled={!game.moves.length} onClick={()=>learn({kind:'audit',game:{
+        id:game.id,title:game.mode==='bot'?bots[game.level].name:'Игра вдвоём',start:initial,moves:game.moves,side:game.mode==='bot'?game.side:undefined
+      }})}><ChartLine size={19}/>Вся партия</button>
+    </div>
     <div className="pgn-list">{sans.map((san,idx) => <button key={idx} className={idx+1 === i ? 'now':''} onClick={() => go(idx+1)}>
       {idx%2 === 0 && <em>{idx/2+1}.</em>}{san}</button>)}</div>
     <small>{duration(game.played,true)} · Подсказок {game.hints} · Отмен {game.undos}</small>
@@ -38,7 +47,8 @@ function Replay({ game, close }: { game: Completed, close: () => void }) {
     {manual && <textarea aria-label="Запись PGN" readOnly value={pgn(game)} onFocus={e => e.target.select()}/>}
   </Sheet>
 }
-export function Stats({ detail, open }: { detail: Completed | null, open: (item:Completed | null) => void }) {
+export function Stats({ detail, open, learn }: { detail: Completed | null, open: (item:Completed | null) => void, learn:Learn }) {
+  const school=study.use()
   const { career } = session.state.use()
   const { wins, draws, losses } = sums(career)
   const finished = wins + draws + losses
@@ -74,6 +84,13 @@ export function Stats({ detail, open }: { detail: Completed | null, open: (item:
         <i style={{ height: Math.max(5, d.time/max*62) }} className={d.time > 0 ? 'filled' : ''}/><b>{d.day}</b>
       </div>)}</div>
     </section>
+    <button className="school-stat panel" onClick={()=>learn({kind:'progress'})}>
+      <span className="heading"><span><GraduationCap size={21} className="gold"/>Школа шахмат</span><small>{duration(school.total)}</small></span>
+      <div className="kpis"><div><b>{totalPassed(school,'l:')}</b><small>Уроки</small></div>
+        <div><b>{totalPassed(school,'p:')}</b><small>Задачи</small></div>
+        <div><b>{school.skill}</b><small>Уровень задач</small></div>
+      </div>
+    </button>
     {any && <section className="panel">
       <div className="heading"><span><Award size={20} className="gold"/>Соперники</span><small>Победы · Ничьи · Потери</small></div>
       {career.levels.map((s,i) => s.wins + s.draws + s.losses > 0 && <div className="rival" key={i}>
@@ -88,6 +105,6 @@ export function Stats({ detail, open }: { detail: Completed | null, open: (item:
           title={(g.mode === 'bot' ? bots[g.level].name+' · ' : '') + verdict(g)} note={formatDate(g.end) + ' · ' + g.result.why}/>)}
       {!all && career.history.length>5 && <button className="soft-btn full" onClick={() => setAll(true)}>Показать все</button>}
     </section>
-    {detail && <Replay game={detail} close={() => open(null)}/>}
+    {detail && <Replay game={detail} close={() => open(null)} learn={learn}/>}
   </main>
 }

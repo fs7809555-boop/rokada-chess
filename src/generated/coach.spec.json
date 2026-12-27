@@ -2,7 +2,7 @@
   "root": "CoachReply",
   "components": {
     "CoachReply": {
-      "signature": "CoachReply(items: (CoachHeading | CoachText | MoveLine | ShowMove)[])",
+      "signature": "CoachReply(items: (CoachHeading | CoachText | MoveLine | ShowMove | OpenLesson)[])",
       "description": "Ответ локального шахматного тренера"
     },
     "CoachHeading": {
@@ -20,6 +20,10 @@
     "ShowMove": {
       "signature": "ShowMove(lan: string, source: string)",
       "description": "Подсветить рекомендуемый ход в текущей позиции"
+    },
+    "OpenLesson": {
+      "signature": "OpenLesson(target: string, label: string)",
+      "description": "Перейти из ответа в упражнение школы, разбор дебюта или тренировку"
     }
   },
   "schema": {
@@ -40,6 +44,9 @@
       },
       "ShowMove": {
         "$ref": "#/$defs/ShowMove"
+      },
+      "OpenLesson": {
+        "$ref": "#/$defs/OpenLesson"
       }
     },
     "required": [
@@ -47,7 +54,8 @@
       "CoachHeading",
       "CoachText",
       "MoveLine",
-      "ShowMove"
+      "ShowMove",
+      "OpenLesson"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -69,6 +77,9 @@
                 },
                 {
                   "$ref": "#/$defs/ShowMove"
+                },
+                {
+                  "$ref": "#/$defs/OpenLesson"
                 }
               ]
             }
@@ -135,6 +146,23 @@
         ],
         "additionalProperties": false,
         "description": "Подсветить рекомендуемый ход в текущей позиции"
+      },
+      "OpenLesson": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "Перейти из ответа в упражнение школы, разбор дебюта или тренировку"
       }
     }
   },
